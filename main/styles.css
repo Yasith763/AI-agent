@@ -1,0 +1,244 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ========================================
+   RESET AND LAYOUT
+   ======================================== */
+html, body, [data-testid="stAppViewContainer"],
+.stApp, .main, .block-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 100% !important;
+    font-family: 'Inter', sans-serif !important;
+}
+
+.stApp {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+}
+
+/* ========================================
+   AGENT STATUS
+   ======================================== */
+.agent-info h3 {
+    color: #000000 !important;
+}
+
+.agent-status {
+    color: #1e293b !important;
+}
+
+.agent-status-container {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    margin: 0 1.2rem 0.4rem 1.2rem !important;
+    padding: 0.9rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(74, 21, 75, 0.12),
+                0 2px 4px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    transition: all 0.3s ease;
+}
+
+.email-agent-status {
+    box-shadow: 0 8px 32px rgba(30, 58, 138, 0.12),
+                0 2px 4px rgba(0, 0, 0, 0.08) !important;
+}
+
+.agent-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4a154b 0%, #611f69 100%);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(74, 21, 75, 0.4);
+}
+
+.email-avatar {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    box-shadow: 0 4px 12px rgba(30, 58, 138, 0.4) !important;
+}
+
+/* ========================================
+   SIDEBAR PLATFORM TABS
+   ======================================== */
+.sidebar-tabs {
+    display: flex;
+    background: white;
+    border-radius: 10px;
+    padding: 4px;
+    margin: 0 0 1rem 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-tab {
+    flex: 1;
+    text-align: center;
+    padding: 0.8rem;
+    cursor: pointer;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    color: #64748b;
+    border: none;
+    background: transparent;
+}
+
+.sidebar-tab.active {
+    background: linear-gradient(135deg, #4a154b 0%, #611f69 100%);
+    color: white;
+    box-shadow: 0 2px 6px rgba(74, 21, 75, 0.3);
+}
+
+.sidebar-tab:hover:not(.active) {
+    background: #f1f5f9;
+}
+
+.email-sidebar-tab.active {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+}
+
+.sidebar-content {
+    margin-top: 1rem;
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+.header-container {
+    background: linear-gradient(135deg, #4a154b 0%, #611f69 100%);
+    padding: 1.2rem 1.5rem;
+    color: white;
+    box-shadow: 0 4px 20px rgba(74, 21, 75, 0.3);
+    margin: 0 !important;
+    border-bottom: 3px solid rgba(255, 255, 255, 0.1);
+}
+
+.email-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    box-shadow: 0 4px 20px rgba(30, 58, 138, 0.3) !important;
+}
+
+.header-title { 
+    margin: 0; 
+    font-size: 1.8rem; 
+    font-weight: 700; 
+    letter-spacing: -0.5px;
+}
+
+.header-subtitle { 
+    margin: 0.35rem 0 0; 
+    font-size: 0.85rem; 
+    opacity: 0.95; 
+    font-weight: 400;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.8rem;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* ========================================
+   CHAT AREA
+   ======================================== */
+.chat-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.8rem 1.2rem 6rem 1.2rem;
+    background: transparent;
+    scroll-behavior: smooth;
+}
+
+/* ========================================
+   MESSAGE BUBBLES
+   ======================================== */
+.message-bubble {
+    margin: 0.9rem 0;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message-content {
+    padding: 1rem 1.3rem;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 75%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    word-wrap: break-word;
+}
+
+.agent-bubble {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    color: #334155;
+    border-bottom-left-radius: 6px;
+    align-self: flex-start;
+    border: 1px solid #e2e8f0;
+}
+
+.user-bubble {
+    background: linear-gradient(135deg, #4a154b 0%, #611f69 100%);
+    color: white;
+    border-bottom-right-radius: 6px;
+    align-self: flex-end;
+    box-shadow: 0 4px 15px rgba(74, 21, 75, 0.3);
+}
+
+.email-user-bubble {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    box-shadow: 0 4px 15px rgba(30, 58, 138, 0.3) !important;
+}
+
+/* ========================================
+   PLATFORM BADGES
+   ======================================== */
+.platform-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-left: 0.5rem;
+}
+
+.slack-badge {
+    background: rgba(74, 21, 75, 0.1);
+    color: #4a154b;
+    border: 1px solid rgba(74, 21, 75, 0.2);
+}
+
+.email-badge {
+    background: rgba(30, 58, 138, 0.1);
+    color: #1e3a8a;
+    border: 1px solid rgba(30, 58, 138, 0.2);
+}
+
+/* ========================================
+   HIDE UNWANTED ELEMENTS
+   ======================================== */
+footer, #MainMenu, .stDeployButton, 
+.reportview-container .main footer, 
+[data-testid="stToolbar"], [data-testid="stDecoration"] {
+    display: none !important;
+}
