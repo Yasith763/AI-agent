@@ -48,7 +48,13 @@ from ui_components import (
 # ────────────────────────────────────────────────
 # RAG System imports
 # ────────────────────────────────────────────────
-from sentence_transformers import SentenceTransformer
+try:
+    from sentence_transformers import SentenceTransformer
+    SENTENCE_TRANSFORMERS_AVAILABLE = True
+except ImportError:
+    SENTENCE_TRANSFORMERS_AVAILABLE = False
+    st.warning("sentence-transformers not installed. RAG features will be limited.")
+    
 import numpy as np
 from typing import List, Tuple
 
@@ -188,7 +194,10 @@ else:
 class RAGSystem:
     def __init__(self, instructions_service):
         try:
-            self.model = SentenceTransformer('all-MiniLM-L6-v2')
+            if SENTENCE_TRANSFORMERS_AVAILABLE:
+                self.model = SentenceTransformer('all-MiniLM-L6-v2')
+            else:
+                self.model = None
             self.knowledge_base = []
             self.embeddings = []
             self.chunks = []
@@ -2322,14 +2331,19 @@ def main():
     for msg in st.session_state.chat_history:
         render_message(msg["role"], msg["message"], msg["timestamp"])
     
-    # Auto-play last audio response if available (gtts only)
-    if st.session_state.last_audio_file and st.session_state.voice_responses_enabled:
+    # Auto-play last audio response if available
+    if st.session_state.voice_responses_enabled and st.session_state.last_audio_file:
         import os
-        if os.path.exists(st.session_state.last_audio_file):
-            with open(st.session_state.last_audio_file, "rb") as audio_file:
-                audio_bytes = audio_file.read()
-                st.audio(audio_bytes, format="audio/mp3", autoplay=True)
-            # Clear the audio file reference after playing
+        try:
+            # Ensure it's a string path, not True or other values
+            if isinstance(st.session_state.last_audio_file, str) and os.path.exists(st.session_state.last_audio_file):
+                with open(st.session_state.last_audio_file, "rb") as audio_file:
+                    audio_bytes = audio_file.read()
+                    st.audio(audio_bytes, format="audio/mp3", autoplay=True)
+                # Clear the audio file reference after playing
+                st.session_state.last_audio_file = None
+        except Exception as e:
+            # Silently clear invalid audio files
             st.session_state.last_audio_file = None
     
     st.markdown('</div>', unsafe_allow_html=True)

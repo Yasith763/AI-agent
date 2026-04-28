@@ -370,19 +370,58 @@ class VoiceHandler:
             if not clean_text:
                 return None
             
-            if TTS_ENGINE == "pyttsx3" and self.tts_engine:
-                # Use pyttsx3 for offline TTS
-                self.tts_engine.say(clean_text)
-                self.tts_engine.runAndWait()
-                return True
-            elif TTS_ENGINE == "gtts":
-                # Use Google TTS (requires internet) - return file path for st.audio()
-                from gtts import gTTS
-                
-                tts = gTTS(text=clean_text, lang='en', slow=False)
-                temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
-                tts.save(temp_file.name)
-                return temp_file.name  # Return file path for playback
+            # Prefer gtts since it returns a file that can be played by Streamlit
+            # pyttsx3 tries to play directly but doesn't work well in Streamlit environment
+            if TTS_ENGINE == "gtts":
+                try:
+                    # Use Google TTS (requires internet) - return file path for st.audio()
+                    from gtts import gTTS
+                    
+                    tts = gTTS(text=clean_text, lang='en', slow=False)
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
+                    tts.save(temp_file.name)
+                    
+                    # Verify file was created and has content
+                    if os.path.exists(temp_file.name) and os.path.getsize(temp_file.name) > 0:
+                        return temp_file.name  # Return file path for playback
+                    else:
+                        return None
+                except Exception as e:
+                    st.warning(f"⚠️ Google TTS failed: {str(e)}")
+                    return None
+                    
+            elif TTS_ENGINE == "pyttsx3" and self.tts_engine:
+                # Use pyttsx3 for offline TTS, but save to file for Streamlit compatibility
+                try:
+                    # Try to save to file using pyttsx3
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
+                    temp_path = temp_file.name
+                    temp_file.close()
+                    
+                    self.tts_engine.save_to_file(clean_text, temp_path)
+                    self.tts_engine.runAndWait()
+                    
+                    # Verify file was created
+                    if os.path.exists(temp_path) and os.path.getsize(temp_path) > 0:
+                        return temp_path
+                    else:
+                        # File not created or empty, return None
+                        return None
+                except Exception as e:
+                    # If pyttsx3 file saving fails, try fallback to gtts
+                    try:
+                        from gtts import gTTS
+                        tts = gTTS(text=clean_text, lang='en', slow=False)
+                        temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
+                        tts.save(temp_file.name)
+                        
+                        if os.path.exists(temp_file.name) and os.path.getsize(temp_file.name) > 0:
+                            return temp_file.name
+                        else:
+                            return None
+                    except Exception as fallback_e:
+                        st.warning(f"⚠️ Text-to-speech failed: {str(e)}")
+                        return None
             else:
                 return None
         except Exception as e:
