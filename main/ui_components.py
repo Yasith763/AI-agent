@@ -1,12 +1,17 @@
 """
 UI Components Module
-Handles all frontend/UI rendering for the Savi Support Portal.
+Handles all frontend/UI rendering for the Jaya — Janashakthi Life Insurance Assistant.
 """
 
 import os
 import streamlit as st
 from datetime import datetime
 
+try:
+    from calculator import render_calculator_sidebar
+    _CALCULATOR_AVAILABLE = True
+except ImportError:
+    _CALCULATOR_AVAILABLE = False
 
 # ────────────────────────────────────────────────
 # CSS Styling
@@ -40,7 +45,7 @@ def render_header():
     
     st.markdown(f"""
     <div class="{header_class}">
-        <h1 class="header-title">🤖 Savi - {platform_name} Support Portal</h1>
+        <h1 class="header-title">🏛️ Jaya — Janashakthi Life Insurance Assistant</h1>
         <p class="header-subtitle">
             Platform: <span class="platform-badge {platform_badge}">{platform_name}</span> | 
             Session: {st.session_state.session_id} | 
@@ -67,9 +72,9 @@ def render_agent_status():
     
     st.markdown(f"""
     <div class="{agent_class}">
-        <div class="{avatar_class}">S</div>
+        <div class="{avatar_class}">J</div>
         <div class="agent-info">
-            <h3>Savi - {platform.title()} Support Agent</h3>
+            <h3>Jaya — Janashakthi Insurance Assistant</h3>
             <p class="agent-status">🟢 Live Support | {contact_status} | Instructions: {instructions_status} | Active Issues: {len(st.session_state.active_issues)}</p>
         </div>
     </div>
@@ -392,7 +397,19 @@ def render_voice_features():
         st.info("💡 Install with: `pip install SpeechRecognition pyaudio`")
 
 
+
+def render_calculator_widget():
+    """Render the Janashakthi Premium & Benefit Calculator in the sidebar."""
+    if _CALCULATOR_AVAILABLE:
+        render_calculator_sidebar()
+    else:
+        st.divider()
+        st.subheader("💰 Premium Calculator")
+        st.info("Calculator module not loaded. Ensure calculator.py is in the main/ directory.")
+
+
 def render_rag_debug(rag_system):
+
     """Render RAG system debug section."""
     st.divider()
     st.subheader("🔍 RAG System Debug")

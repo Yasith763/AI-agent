@@ -26,6 +26,28 @@ import tempfile
 from voice_handler import VoiceHandler, SPEECH_RECOGNITION_AVAILABLE, TTS_ENGINE
 
 # ────────────────────────────────────────────────
+# Janashakthi Feature Imports
+# ────────────────────────────────────────────────
+try:
+    from policy_lookup import extract_policy_id, check_policy_status, format_policy_card
+    POLICY_LOOKUP_AVAILABLE = True
+except ImportError:
+    POLICY_LOOKUP_AVAILABLE = False
+
+try:
+    from claim_flows import detect_claim_intent, get_claim_flow
+    CLAIM_FLOWS_AVAILABLE = True
+except ImportError:
+    CLAIM_FLOWS_AVAILABLE = False
+
+try:
+    from calculator import render_calculator_sidebar
+    CALCULATOR_AVAILABLE = True
+except ImportError:
+    CALCULATOR_AVAILABLE = False
+
+
+# ────────────────────────────────────────────────
 # UI Components Import
 # ────────────────────────────────────────────────
 from ui_components import (
@@ -42,6 +64,7 @@ from ui_components import (
     render_teams_configuration,
     render_testing_tools,
     render_voice_features,
+    render_calculator_widget,
     render_rag_debug
 )
 
@@ -1335,7 +1358,16 @@ def is_problem_description(text):
         'complaint', 'concern', 'ticket', 'request',
         'assistance', 'help me', 'having trouble',
         'facing issue', 'not able to', 'unable to',
-        'something wrong', 'something is wrong'
+        'something wrong', 'something is wrong',
+        # ── Janashakthi Insurance Keywords ──
+        'claim', 'policy', 'premium', 'maturity', 'coverage', 'benefit',
+        'surrender', 'loan against', 'nominee', 'death benefit', 'lapsed',
+        'renewal', 'receipt', 'certificate', 'document', 'hospital',
+        'hospitalized', 'accident', 'critical illness', 'policy number',
+        'how much', 'insurance', 'insured', 'endowment', 'term plan',
+        'rider', 'sum assured', 'reinstate', 'reinstatement', 'grace period',
+        'bonus', 'maturity value', 'surrender value', 'paid up', 'lapse',
+        'death claim', 'medical claim', 'passed away', 'died', 'disability'
     ]
     
     if text_lower in simple_phrases:
@@ -1645,10 +1677,10 @@ def validate_ai_response(response_text, is_start=False, is_greeting=False, user_
             if clean_lines:
                 clean_response = '\n'.join(clean_lines).strip()
                 if not any(greeting in clean_response.lower() for greeting in ['hello', 'hi', 'hey', 'greeting', 'how can i help']):
-                    clean_response = "Hello! 😊 I'm Savi, here to help. What's on your mind today?"
+                    clean_response = "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
                 return clean_response
             else:
-                return "Hello! 😊 I'm Savi, here to help. What's on your mind today?"
+                return "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
         
         # For problem descriptions, keep JSON for parsing but don't show raw response
         # The parse_gemini_output function will extract and separate them
@@ -2521,46 +2553,161 @@ def main():
                 platform=st.session_state.current_platform
             )
         
-        # Get agent response (using instructions from Google Docs or local file)
-        history_str = "\n".join([f"{m['role']}: {m['message']}" for m in st.session_state.chat_history[-5:]])
-        agent_output = get_gemini_response(
-            user_input, 
-            history=history_str, 
-            is_greeting=is_greeting
-        )
-        
-        # Process the response
-        a_msg, team_config = process_agent_response(
-            agent_output, 
-            user_input, 
-            is_greeting
-        )
-        
-        # Clean the agent message for display (remove corrupted emojis)
-        if voice_handler:
-            a_msg = voice_handler.clean_text_for_display(a_msg)
-        
-        # Add agent response to chat
-        agent_now = datetime.now().strftime("%I:%M %p")
-        st.session_state.chat_history.append({
-            "role": "agent",
-            "message": a_msg,
-            "timestamp": agent_now
-        })
-        
-        # Save to Supabase
-        if supabase_service.use_supabase:
-            supabase_service.save_chat_message(
-                role="agent",
-                message=a_msg,
-                platform=st.session_state.current_platform,
-                team_name=team_config['team_name'] if team_config else None,
-                routed_email=team_config.get('email') if team_config and st.session_state.current_platform == 'email' else None,
-                slack_channel=team_config.get('slack_channel') if team_config and st.session_state.current_platform == 'slack' else None,
-                current_state=st.session_state.current_state
+        # ── Janashakthi: Policy ID Lookup (intercept before Gemini) ──
+        policy_intercepted = False
+        if POLICY_LOOKUP_AVAILABLE:
+            detected_pid = extract_policy_id(user_input)
+            if detected_pid:
+                supabase_client = getattr(supabase_service, 'client', None)
+                policy_info = check_policy_status(detected_pid, supabase_client)
+                if policy_info:
+                    card_html = format_policy_card(detected_pid, policy_info)
+                    lookup_msg = (
+                        f"I found your policy details! Here's the current status for **{detected_pid}**:\n\n"
+                        f"{card_html}\n\n"
+                        f"Is there anything specific about this policy I can help you with? "
+                        f"I can connect you with our team for claims, premium queries, or any other assistance. 😊"
+                    )
+                    st.session_state.chat_history.append({
+                        "role": "agent",
+                        "message": lookup_msg,
+                        "timestamp": now_str
+                    })
+                    policy_intercepted = True
+                else:
+                    # Policy number format detected but not found
+                    not_found_msg = (
+                        f"I couldn't find a policy with the number **{detected_pid}** in our system. "
+                        f"This could be due to a typo or the policy may not be registered under this number. "
+                        f"Please verify the number on your policy document, or let me connect you with our "
+                        f"**Policy Helpdesk** team who can look it up directly. 😊"
+                    )
+                    st.session_state.chat_history.append({
+                        "role": "agent",
+                        "message": not_found_msg,
+                        "timestamp": now_str
+                    })
+                    policy_intercepted = True
+
+        # ── Janashakthi: Claim Flow Guidance (intercept before Gemini) ──
+        claim_intercepted = False
+        if CLAIM_FLOWS_AVAILABLE and not policy_intercepted:
+
+            _all_claim_types = [
+                "death_claim", "hospital_claim",
+                "maturity_claim", "critical_illness_claim"
+            ]
+
+            # ── Escape keywords: clear active flow & route normally ──
+            # If the user says something clearly unrelated (escalation, complaint,
+            # different topic), break out of any in-progress claim flow so Gemini
+            # can route the message properly instead of advancing the wrong steps.
+            _escape_keywords = [
+                'escalate', 'complaint', 'not paid', "haven't paid", 'rejected',
+                'appeal', 'dispute', 'manager', 'senior support',
+                'different issue', 'another issue', 'new problem', 'something else',
+                'different problem', 'unrelated', 'never received', 'still not',
+            ]
+            _should_escape = any(kw in user_input.lower() for kw in _escape_keywords)
+
+            if _should_escape:
+                # Reset ALL active claim flows so Gemini handles this fresh
+                for _ct in _all_claim_types:
+                    _key = f"claim_flow_{_ct}_step"
+                    if _key in st.session_state:
+                        st.session_state[_key] = 0
+
+            # ── Step 1: Check if a claim flow is ALREADY IN PROGRESS ──
+            # Resume on any user reply (yes/no/ok) unless we just escaped above.
+            active_claim_type = None
+            if not _should_escape:
+                for _ct in _all_claim_types:
+                    _key = f"claim_flow_{_ct}_step"
+                    if _key in st.session_state and st.session_state[_key] > 0:
+                        _steps = get_claim_flow(_ct)
+                        if st.session_state[_key] < len(_steps):
+                            # Still has remaining steps — flow is active
+                            active_claim_type = _ct
+                            break
+
+            # ── Step 2: If no active flow, try to detect a new claim intent ──
+            if not active_claim_type:
+                active_claim_type = detect_claim_intent(user_input)
+
+            # ── Step 3: Advance (or start) the flow ──
+            if active_claim_type:
+                flow_steps = get_claim_flow(active_claim_type)
+                if flow_steps:
+                    claim_state_key = f"claim_flow_{active_claim_type}_step"
+                    if claim_state_key not in st.session_state:
+                        st.session_state[claim_state_key] = 0
+
+                    current_step = st.session_state[claim_state_key]
+                    if current_step < len(flow_steps):
+                        step_msg = flow_steps[current_step]
+                        st.session_state[claim_state_key] = current_step + 1
+                    else:
+                        # All steps done — reset and let Gemini handle handoff
+                        step_msg = None
+                        st.session_state[claim_state_key] = 0
+                        # Force Gemini to treat this as a problem (not a greeting)
+                        # so "yes / connect me to the team" actually routes the user
+                        is_greeting = False
+
+                    if step_msg:
+                        st.session_state.chat_history.append({
+                            "role": "agent",
+                            "message": step_msg,
+                            "timestamp": now_str
+                        })
+                        claim_intercepted = True
+
+
+        # ── Normal Gemini processing (only if not intercepted above) ──
+        if not policy_intercepted and not claim_intercepted:
+            # Get agent response (using instructions from local file via RAG)
+            history_str = "\n".join([f"{m['role']}: {m['message']}" for m in st.session_state.chat_history[-5:]])
+            agent_output = get_gemini_response(
+                user_input,
+                history=history_str,
+                is_greeting=is_greeting
+            )
+
+            # Process the response
+            a_msg, team_config = process_agent_response(
+                agent_output,
+                user_input,
+                is_greeting
             )
         
-        # Read response aloud if voice responses enabled
+        # ── Post-processing: only for Gemini-generated responses ──
+        if not policy_intercepted and not claim_intercepted:
+            # Clean the agent message for display (remove corrupted emojis)
+            if voice_handler:
+                a_msg = voice_handler.clean_text_for_display(a_msg)
+
+            # Add agent response to chat
+            agent_now = datetime.now().strftime("%I:%M %p")
+            st.session_state.chat_history.append({
+                "role": "agent",
+                "message": a_msg,
+                "timestamp": agent_now
+            })
+
+            # Save to Supabase
+            if supabase_service.use_supabase:
+                supabase_service.save_chat_message(
+                    role="agent",
+                    message=a_msg,
+                    platform=st.session_state.current_platform,
+                    team_name=team_config['team_name'] if team_config else None,
+                    routed_email=team_config.get('email') if team_config and st.session_state.current_platform == 'email' else None,
+                    slack_channel=team_config.get('slack_channel') if team_config and st.session_state.current_platform == 'slack' else None,
+                    current_state=st.session_state.current_state
+                )
+
+            # Read response aloud if voice responses enabled
+
         if st.session_state.voice_responses_enabled and voice_handler:
             audio_result = voice_handler.speak(a_msg)
             if audio_result and isinstance(audio_result, str):
@@ -2603,6 +2750,9 @@ def main():
         
         # Render voice features
         render_voice_features()
+        
+        # Render Premium Calculator (Janashakthi)
+        render_calculator_widget()
         
         # Render RAG debug
         render_rag_debug(st.session_state.rag_system)
