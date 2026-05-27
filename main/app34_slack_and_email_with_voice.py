@@ -107,31 +107,48 @@ MODEL = genai.GenerativeModel('gemini-2.5-flash')
 # Local Instructions Service Class
 # ────────────────────────────────────────────────
 class LocalInstructionsService:
+    # Resolve instructions.txt relative to this script's own directory,
+    # with a fallback to the project root (one level up). This makes the
+    # path correct regardless of the CWD when Streamlit is launched.
+    _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+    _INSTRUCTIONS_PATH = os.path.join(_SCRIPT_DIR, "instructions.txt")
+    _FALLBACK_PATH = os.path.join(os.path.dirname(_SCRIPT_DIR), "instructions.txt")
+
+    @classmethod
+    def _resolve_path(cls):
+        """Return the first instructions.txt path that exists."""
+        if os.path.exists(cls._INSTRUCTIONS_PATH):
+            return cls._INSTRUCTIONS_PATH
+        if os.path.exists(cls._FALLBACK_PATH):
+            return cls._FALLBACK_PATH
+        return cls._INSTRUCTIONS_PATH  # preferred location for writes
+
     def __init__(self):
-        # Check if instructions.txt exists
-        if os.path.exists("instructions.txt"):
+        path = self._resolve_path()
+        if os.path.exists(path):
             st.sidebar.success("✓ Using local instructions.txt")
         else:
             st.sidebar.info("ℹ️ Creating instructions.txt with default instructions")
             self._create_default_file()
-    
+
     def _create_default_file(self):
         """Show error when instructions.txt doesn't exist."""
         st.sidebar.error("❌ instructions.txt file not found!")
-        st.sidebar.info("ℹ️ Please ensure instructions.txt exists in the main directory.")
+        st.sidebar.info(f"ℹ️ Please ensure instructions.txt exists in: {self._SCRIPT_DIR}")
         st.error("Critical: instructions.txt file is missing. Please add it to continue.")
         st.stop()
-    
+
     def fetch_instructions(self):
         """Load instructions from local instructions.txt file."""
         try:
-            if os.path.exists("instructions.txt"):
-                with open("instructions.txt", "r", encoding="utf-8") as f:
+            path = self._resolve_path()
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
                     content = f.read()
-                    if not content.strip():
-                        st.sidebar.error("❌ instructions.txt is empty!")
-                        st.error("Critical: instructions.txt file is empty. Please add instructions.")
-                        st.stop()
+                if not content.strip():
+                    st.sidebar.error("❌ instructions.txt is empty!")
+                    st.error("Critical: instructions.txt file is empty. Please add instructions.")
+                    st.stop()
                 return content
             else:
                 st.sidebar.error("❌ instructions.txt file not found!")
@@ -141,34 +158,35 @@ class LocalInstructionsService:
             st.sidebar.error(f"❌ Error reading instructions.txt: {str(e)}")
             st.error(f"Critical: Cannot read instructions.txt - {str(e)}")
             st.stop()
-    
+
     def update_local_instructions(self, new_instructions):
         """Update the local instructions file."""
         try:
-            with open("instructions.txt", "w", encoding="utf-8") as f:
+            path = self._resolve_path()
+            with open(path, "w", encoding="utf-8") as f:
                 f.write(new_instructions)
             st.sidebar.success("✓ Local instructions updated!")
             return True
         except Exception as e:
             st.sidebar.error(f"Failed to update instructions: {str(e)}")
             return False
-    
+
     def get_instruction_summary(self):
         """Get a summary of current instructions."""
         instructions = self.fetch_instructions()
         lines = instructions.split('\n')
-        
+
         summary_lines = []
         section_count = 0
-        
+
         for line in lines:
             line_stripped = line.strip()
             if line_stripped.startswith('# ') or line_stripped.startswith('## '):
                 summary_lines.append(line_stripped)
                 section_count += 1
-                if section_count >= 10:  # Limit summary length
+                if section_count >= 10:
                     break
-        
+
         return "\n".join(summary_lines[:10])
 
 # Initialize instructions service

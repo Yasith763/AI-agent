@@ -12,11 +12,17 @@ from datetime import datetime
 # CSS Styling
 # ────────────────────────────────────────────────
 def load_custom_css():
-    """Load custom CSS from external file."""
-    css_file = "styles.css"
-    
+    """Load custom CSS from external file (resolved relative to this module)."""
+    # Use __file__ so the path is always correct regardless of CWD
+    _dir = os.path.dirname(os.path.abspath(__file__))
+    css_file = os.path.join(_dir, "styles.css")
+
+    # Fallback: also check project root (one level up)
+    if not os.path.exists(css_file):
+        css_file = os.path.join(os.path.dirname(_dir), "styles.css")
+
     if os.path.exists(css_file):
-        with open(css_file, 'r') as f:
+        with open(css_file, 'r', encoding='utf-8') as f:
             st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
     else:
         st.warning("⚠️ styles.css file not found. Using default styling.")
