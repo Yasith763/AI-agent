@@ -1809,7 +1809,7 @@ def process_agent_response(agent_output: str, user_message: str, is_greeting: bo
     
     elif is_greeting:
         if "team" in a_msg.lower() and ("forward" in a_msg.lower() or "notify" in a_msg.lower()):
-            a_msg = "Hello! 😊 I'm Savi, here to help. What's on your mind today?"
+            a_msg = "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
     
     return a_msg, team_config
 
@@ -2625,8 +2625,8 @@ def main():
                     _key = f"claim_flow_{_ct}_step"
                     if _key in st.session_state and st.session_state[_key] > 0:
                         _steps = get_claim_flow(_ct)
-                        if st.session_state[_key] < len(_steps):
-                            # Still has remaining steps — flow is active
+                        if st.session_state[_key] <= len(_steps):
+                            # Active: still has steps OR just showed the last one
                             active_claim_type = _ct
                             break
 
@@ -2646,21 +2646,89 @@ def main():
                     if current_step < len(flow_steps):
                         step_msg = flow_steps[current_step]
                         st.session_state[claim_state_key] = current_step + 1
-                    else:
-                        # All steps done — reset and let Gemini handle handoff
-                        step_msg = None
-                        st.session_state[claim_state_key] = 0
-                        # Force Gemini to treat this as a problem (not a greeting)
-                        # so "yes / connect me to the team" actually routes the user
-                        is_greeting = False
 
-                    if step_msg:
                         st.session_state.chat_history.append({
                             "role": "agent",
                             "message": step_msg,
                             "timestamp": now_str
                         })
                         claim_intercepted = True
+
+                    else:
+                        # ── All steps done: directly route to Claims Team ──
+                        # Bypass process_agent_response entirely because
+                        # is_problem_description("yes"/"ok") returns False and
+                        # blocks issue creation inside that function.
+                        st.session_state[claim_state_key] = 0  # reset for next time
+
+                        # 1. Look up Claims Team config
+                        _claims_team = find_matching_team(
+                            team_name_input="Claims Team",
+                            platform=st.session_state.current_platform
+                        )
+
+                        if _claims_team:
+                            # 2. Create the issue directly
+                            _issue_id = create_new_issue(
+                                description="Customer completed step-by-step claim guidance and confirmed Claims Team assistance",
+                                team_config=_claims_team,
+                                platform=st.session_state.current_platform,
+                                priority=1
+                            )
+
+                            # 3. Send to team (Slack / Email)
+                            send_issue_to_team(_issue_id, user_input)
+                            # Update issue status in session state directly
+                            if _issue_id in st.session_state.active_issues:
+                                st.session_state.active_issues[_issue_id]["status"] = "ongoing"
+                                st.session_state.active_issues[_issue_id]["last_updated"] = datetime.now().isoformat()
+
+                            # 4. Build friendly handoff message
+                            _contact_hint = ""
+                            if st.session_state.current_platform == "email" and not st.session_state.get("user_email"):
+                                _contact_hint = "\n\n📧 Could you please share your email address so our team can reach you directly?"
+                            elif st.session_state.current_platform == "slack" and not st.session_state.get("user_slack_id"):
+                                _contact_hint = "\n\n💬 Please share your Slack ID so our team can send you direct updates!"
+
+                            a_msg = (
+                                "Absolutely! I'm connecting you with our **Claims Team** right away. 🤝\n\n"
+                                f"✅ I've escalated your case to our **Claims Team** — Issue: {_issue_id}. "
+                                "They'll personally take over and guide you through the rest of the "
+                                "claim process to make sure everything is handled smoothly!"
+                                + _contact_hint
+                            )
+                            team_config = _claims_team
+                        else:
+                            # Fallback if team not found in DB
+                            a_msg = (
+                                "I'd like to connect you with our **Claims Team** 🤝\n\n"
+                                "Please call us at **011 2 348 348** or email **claims@janashakthi.lk** "
+                                "and our team will personally assist you with your claim."
+                            )
+                            team_config = None
+
+                        if voice_handler:
+                            a_msg = voice_handler.clean_text_for_display(a_msg)
+
+                        agent_now = datetime.now().strftime("%I:%M %p")
+                        st.session_state.chat_history.append({
+                            "role": "agent",
+                            "message": a_msg,
+                            "timestamp": agent_now
+                        })
+
+                        if supabase_service.use_supabase:
+                            supabase_service.save_chat_message(
+                                role="agent",
+                                message=a_msg,
+                                platform=st.session_state.current_platform,
+                                team_name=team_config["team_name"] if team_config else None,
+                                routed_email=team_config.get("email") if team_config and st.session_state.current_platform == "email" else None,
+                                slack_channel=team_config.get("slack_channel") if team_config and st.session_state.current_platform == "slack" else None,
+                                current_state=st.session_state.current_state
+                            )
+
+                        claim_intercepted = True  # skip normal Gemini block
 
 
         # ── Normal Gemini processing (only if not intercepted above) ──
