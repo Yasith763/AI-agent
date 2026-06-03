@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   Jaya — Janashakthi Life Insurance Assistant  |  Modern Chat UI
+   Shakthi — Janashakthi Life Insurance Assistant  |  Modern Chat UI
    Brand: Deep Blue #003B8E  |  Gold #C8A84B  |  Dark Mode Premium
 ═══════════════════════════════════════════════════════════════════ */
 
@@ -333,6 +333,7 @@ html, body,
   line-height: 1.6;
   word-wrap: break-word;
   position: relative;
+  white-space: pre-wrap;
 }
 
 .agent-bubble {

@@ -101,7 +101,7 @@ Level 3 — Underwriting/Senior Support: Complex cases, large claims, complaints
 ### Change 2 — Rebrand the Agent (Low Effort)
 | What | Where to Change | Current Value | New Value |
 |---|---|---|---|
-| Agent name | `instructions.txt` + `ui_components.py` line 66 | "Savi" | e.g., "Jaya" or "Sakhi" |
+| Agent name | `instructions.txt` + `ui_components.py` line 66 | "Savi" | e.g., "Shakthi" or "Sakhi" |
 | Company name | `instructions.txt` + `render_header()` | "KAST" | "Janashakthi Life Insurance" |
 | Header title | `ui_components.py` line 37 | "Savi - Slack Support Portal" | "Janashakthi — Insurance Assistant" |
 | Bot DM name | `app34_...py` line 1258 | `"Savi Support Bot"` | `"Janashakthi Assistant"` |
@@ -333,7 +333,7 @@ If you want something running **this week**, do these 4 things:
 > **Day 2:** Update team names in Supabase to Claims, Policy Helpdesk, Agent Network → Human Handoff is live.
 
 > [!TIP]
-> **Day 3:** Add insurance keywords to `is_problem_description()` + rename agent to "Jaya" / company to "Janashakthi" → Full rebrand done.
+> **Day 3:** Add insurance keywords to `is_problem_description()` + rename agent to "Shakthi" / company to "Janashakthi" → Full rebrand done.
 
 > [!TIP]
 > **Day 4:** Add the mock `MOCK_POLICIES` dict + regex policy ID detection → Policy Status Checker working for demo.

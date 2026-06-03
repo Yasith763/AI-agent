@@ -1,0 +1,202 @@
+# Janashakthi Life Insurance — Riders, Premium, Policy Benefits & General FAQ
+# Source: Janashakthi Life Insurance PLC Product Knowledge Base
+
+## ═══════════════════════════════════════
+## SECTION 1 — RIDERS (ADD-ONS)
+## ═══════════════════════════════════════
+
+Riders are optional add-ons that enhance your base life insurance policy.
+They provide additional coverage at a small extra premium cost.
+
+---
+
+### 1. Accidental Death Benefit Rider
+- **What it does:** Pays an ADDITIONAL sum if death occurs specifically due to an accident
+- **Benefit:** Nominee receives Base Sum Assured + Accidental Death Benefit (can be equal to or double the base sum assured)
+- **Why important:** If you work in a high-risk job or frequently travel, this adds critical extra protection
+- **Example:** Policy sum assured = Rs. 1,000,000 + Accidental Death Rider Rs. 1,000,000 → Nominee receives Rs. 2,000,000 if accidental death
+
+---
+
+### 2. Permanent Disability Rider
+- **What it does:** Pays a lump sum if the policyholder suffers permanent total disability due to an accident
+- **Covered disabilities:** Loss of both hands, both legs, one hand and one leg, complete blindness
+- **Benefit:** Lump sum equal to the rider sum assured (e.g., Rs. 500,000–1,000,000)
+- **Important:** Only covers ACCIDENTAL disability, not illness-related disability
+
+---
+
+### 3. Critical Illness Rider
+- **What it does:** Pays a lump sum on FIRST DIAGNOSIS of a serious illness
+- **Covered illnesses (30+ conditions):**
+  - Cancer (all major types)
+  - Heart attack (myocardial infarction)
+  - Stroke (lasting neurological damage)
+  - Kidney failure (requiring dialysis or transplant)
+  - Liver failure (end-stage)
+  - Major organ transplant (heart, lung, liver, kidney)
+  - Coronary artery bypass surgery
+  - Paralysis (loss of limbs)
+  - Multiple sclerosis
+  - Severe burns
+  - Major head trauma
+  - And 20+ more conditions
+- **Benefit:** Lump sum paid immediately on diagnosis — use it for treatment, living expenses, or anything
+- **Note:** Policy continues after critical illness claim (base life cover remains in force)
+
+---
+
+### 4. Waiver of Premium Rider
+- **What it does:** If the policyholder becomes permanently disabled (and cannot work), all future premiums are WAIVED
+- **Policy continues:** Full coverage continues without any premium payments
+- **Why it matters:** Ensures your life insurance doesn't lapse due to inability to pay after becoming disabled
+
+---
+
+### 5. Hospital Cash Rider
+- **What it does:** Pays a fixed daily cash benefit for each day you are hospitalized
+- **Benefit:** Rs. 1,000–5,000 per day (depending on chosen benefit amount)
+- **Purpose:** Covers daily expenses, lost income, and incidentals during hospitalization
+- **Waiting period:** Usually 24–48 hours minimum hospitalization before benefit applies
+- **Maximum benefit period:** Usually 30–90 days per hospitalization, 180 days per year
+
+---
+
+## ═══════════════════════════════════════
+## SECTION 2 — PREMIUM PAYMENT
+## ═══════════════════════════════════════
+
+### Premium Payment Frequencies
+
+| Frequency | Description | Best For |
+|---|---|---|
+| Monthly | Pay each month | Salaried employees, regular cash flow |
+| Quarterly | Pay every 3 months | Those who prefer less frequent payments |
+| Half-yearly | Pay every 6 months | Business owners with irregular income |
+| Annual | Pay once per year | Often slight discount; those with lump sums |
+
+### Payment Methods
+
+- **Online Banking:** Internet banking transfer to Janashakthi account
+- **Credit/Debit Card:** Via Janashakthi website (www.janashakthi.com)
+- **Standing Order:** Automatic bank deduction each month
+- **Branch Payment:** Cash or cheque at any of 100+ branches island-wide
+- **Bank Transfer:** NRFC / FCY transfers also accepted
+
+### Grace Period
+
+- **Duration:** 30 days after the premium due date
+- **Coverage during grace period:** FULL coverage continues (policy is still active)
+- **After 30 days:** Policy LAPSES — no coverage, no claims accepted
+
+### Policy Lapse
+
+- A policy lapses when premiums are not paid within the 30-day grace period
+- A lapsed policy provides NO coverage
+- Claims submitted after lapse will NOT be accepted
+
+---
+
+## ═══════════════════════════════════════
+## SECTION 3 — REINSTATEMENT OF LAPSED POLICIES
+## ═══════════════════════════════════════
+
+### What is Reinstatement?
+
+Reinstatement means bringing a lapsed policy BACK to active status by:
+1. Paying all overdue premiums
+2. Paying interest on overdue premiums
+3. Possibly submitting a health declaration or medical examination
+
+### Reinstatement Window
+
+- Generally available within **2–5 years** from the date of lapse
+- After this window closes, the policy CANNOT be reinstated
+- Contact the Policy Helpdesk IMMEDIATELY if your policy has lapsed
+
+### Reinstatement Process
+
+1. Contact the Policy Helpdesk (helpdesk@janashakthi.lk)
+2. Get a reinstatement quote (total overdue premiums + interest)
+3. Complete a health declaration form
+4. Medical examination may be required if lapse is more than 12 months
+5. Pay the overdue amount
+6. Janashakthi reinstates the policy and issues a reinstatement certificate
+
+---
+
+## ═══════════════════════════════════════
+## SECTION 4 — POLICY BENEFITS EXPLAINED
+## ═══════════════════════════════════════
+
+### Death Benefit
+- Paid to the NOMINEE on the policyholder's death
+- Amount: Sum Assured + accumulated bonuses (for Endowment/Savings) OR just Sum Assured (for Term)
+- Paid within 14–21 working days after all documents submitted
+
+### Maturity Benefit
+- Paid to the POLICYHOLDER at the end of the policy term (if alive)
+- Amount: Sum Assured + accumulated reversionary bonuses + terminal bonus
+- Advance notice sent 30 days before maturity date
+
+### Surrender Value
+- Cash value received if you cancel (surrender) the policy BEFORE maturity
+- Surrender value is LESS than the full maturity value
+- Generally available after 3 years of premium payments
+- Formula: Surrender value depends on premiums paid, policy term, and time remaining
+- Surrendering early is NOT recommended — you receive significantly less than you paid in premiums
+
+### Paid-Up Value
+- If you STOP paying premiums but do NOT surrender the policy:
+  - Policy converts to "Paid-Up" status
+  - Coverage continues at a REDUCED sum assured (proportional to premiums paid)
+  - No further premiums needed
+  - Policy pays reduced benefits at maturity or death
+
+### Loan Against Policy
+- You can BORROW against the surrender value of your policy
+- Loan amount: Up to 80% of the current surrender value
+- Interest rate: Applied to the outstanding loan amount
+- Available after: Policy has been in force for at least 3 years
+- Repayment: Flexible (loan + interest deducted from maturity or claim if not repaid)
+- Does NOT cancel the policy — life coverage continues
+
+### Bonus
+- **Reversionary Bonus:** Added EVERY YEAR as a percentage of the sum assured
+- **Terminal/Final Bonus:** One-off bonus added at maturity or on death (subject to company performance)
+- Bonuses are GUARANTEED once added (they cannot be taken back)
+- Bonuses compound over time — the longer you hold, the more bonus accumulates
+
+---
+
+## ═══════════════════════════════════════
+## SECTION 5 — NOMINEE MANAGEMENT
+## ═══════════════════════════════════════
+
+### What is a Nominee?
+
+The nominee is the person who receives the death benefit if the policyholder dies.
+You MUST designate a nominee when taking a policy.
+
+### How to Update Your Nominee
+
+1. Fill out a Nominee Change Form (available at any branch or website)
+2. Submit with: Original policy document + Your NIC copy
+3. Janashakthi updates records and issues a nominee endorsement
+4. **IMPORTANT:** Keep your nominee information updated — outdated nominees cause claim delays
+
+### Nominee Change Documents
+- Nominee Change Request Form
+- Original policy document
+- Policyholder's NIC copy
+- New nominee's NIC copy
+
+---
+
+## CONTACT — General Policy Queries
+
+- **Policy Helpdesk (Level 1):** helpdesk@janashakthi.lk | #policy-helpdesk
+- **Customer Service:** 011 2 348 348
+- **Website:** https://www.janashakthi.com
+- **Head Office:** No. 65, Dharmapala Mawatha, Colombo 03, Sri Lanka
+- **Branch Network:** 100+ branches island-wide

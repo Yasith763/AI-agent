@@ -1,4 +1,4 @@
-# 🏦 Jaya — Janashakthi Life Insurance AI Assistant
+# 🏦 Shakthi — Janashakthi Life Insurance AI Assistant
 
 > An intelligent, multi-channel customer support chatbot for **Janashakthi Life Insurance PLC**, powered by **Google Gemini AI** with RAG (Retrieval-Augmented Generation), voice support, policy lookup, guided claim flows, and a premium calculator.
 
@@ -74,7 +74,7 @@ AI agent/
 │   ├── app34_slack_and_email_with_voice.py  # 🧠 Main application (core logic)
 │   ├── ui_components.py                      # 🎨 All Streamlit UI rendering
 │   ├── styles.css                            # 🎨 Custom CSS theme
-│   ├── instructions.txt                      # 📖 Jaya's knowledge base (RAG source)
+│   ├── instructions.txt                      # 📖 Shakthi's knowledge base (RAG source)
 │   ├── policy_lookup.py                      # 🔍 Policy ID detection & status lookup
 │   ├── claim_flows.py                        # 📝 Step-by-step claim guidance flows
 │   ├── calculator.py                         # 💰 Premium & benefit calculator
@@ -356,4 +356,4 @@ This project is proprietary software developed for **Janashakthi Life Insurance 
 
 Developed by [Yasith Imalka](https://github.com/Yasith763)
 
-> *"Jaya" — meaning "victory" in Sinhala — is your guide through every step of the insurance journey.*
+> *"Shakthi" — meaning "victory" in Sinhala — is your guide through every step of the insurance journey.*

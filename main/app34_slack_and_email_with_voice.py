@@ -260,59 +260,155 @@ class RAGSystem:
             
         return chunks
     
+    def _collect_knowledge_texts(self) -> List[tuple]:
+        """
+        Collect (source_label, text) pairs from:
+          1. main/knowledge_base/*.txt  — rich product knowledge files
+          2. instructions.txt           — fallback / routing instructions (product section only)
+        Returns a list of (label, text) tuples.
+        """
+        import os
+        sources = []
+
+        # ── 1. knowledge_base/ folder (primary source) ──
+        _dir = os.path.dirname(os.path.abspath(__file__))
+        kb_dir = os.path.join(_dir, "knowledge_base")
+
+        if os.path.isdir(kb_dir):
+            txt_files = sorted([f for f in os.listdir(kb_dir) if f.endswith(".txt")])
+            for fname in txt_files:
+                fpath = os.path.join(kb_dir, fname)
+                try:
+                    with open(fpath, "r", encoding="utf-8") as fh:
+                        content = fh.read().strip()
+                    if content:
+                        sources.append((fname, content))
+                except Exception as e:
+                    st.sidebar.warning(f"⚠️ Could not read {fname}: {e}")
+        else:
+            st.sidebar.info("ℹ️ knowledge_base/ folder not found — using instructions.txt only")
+
+        # ── 2. instructions.txt as supplementary source ──
+        try:
+            instr_text = self.instructions_service.fetch_instructions()
+            if instr_text:
+                sources.append(("instructions.txt", instr_text))
+        except Exception:
+            pass
+
+        return sources
+
     def build_knowledge_base(self, platform='email'):
-        """Build knowledge base from local instructions file."""
+        """Build knowledge base from all files in knowledge_base/ folder + instructions.txt."""
         self.knowledge_base = []
         self.embeddings = []
         self.chunks = []
-        
-        # Get instructions from local service
-        instruction_text = self.instructions_service.fetch_instructions()
-        
-        if not self.model:
-            st.sidebar.warning("RAG model not available - using basic chunking")
-            self.chunks = self.chunk_text(instruction_text)
-            self.knowledge_base = self.chunks
+        self.source_labels = []  # Track which file each chunk came from
+
+        sources = self._collect_knowledge_texts()
+
+        if not sources:
+            st.sidebar.error("❌ RAG: No knowledge sources found!")
             return
-        
-        self.chunks = self.chunk_text(instruction_text)
-        
-        for chunk in self.chunks:
+
+        all_chunks = []
+        all_labels = []
+
+        for label, text in sources:
+            file_chunks = self.chunk_text(text, chunk_size=300, overlap=50)
+            all_chunks.extend(file_chunks)
+            all_labels.extend([label] * len(file_chunks))
+
+        total_files = len(sources)
+        total_chunks = len(all_chunks)
+
+        if not self.model:
+            # Fallback: no embeddings, just store raw chunks
+            st.sidebar.warning("⚠️ RAG: No embedding model — using basic chunking")
+            self.chunks = all_chunks
+            self.knowledge_base = all_chunks
+            self.source_labels = all_labels
+            st.sidebar.success(f"✓ RAG: {total_files} files | {total_chunks} chunks (no embeddings)")
+            return
+
+        # Build embeddings for each chunk
+        for chunk, label in zip(all_chunks, all_labels):
             try:
                 embedding = self.model.encode(chunk)
                 self.embeddings.append(embedding)
                 self.knowledge_base.append(chunk)
+                self.source_labels.append(label)
+                self.chunks.append(chunk)
             except Exception as e:
-                st.sidebar.error(f"Error encoding chunk: {str(e)}")
+                st.sidebar.warning(f"⚠️ Embedding error in {label}: {e}")
                 self.knowledge_base.append(chunk)
-        
-        st.sidebar.success(f"✓ RAG: Built knowledge base with {len(self.chunks)} chunks")
-        
+                self.source_labels.append(label)
+                self.chunks.append(chunk)
+
+        file_names = ", ".join(sorted(set(all_labels)))
+        st.sidebar.success(
+            f"✓ RAG: {total_files} files | {len(self.knowledge_base)} chunks"
+        )
+
     def search_relevant_context(self, query: str, top_k: int = 3) -> List[str]:
-        """Search for relevant context in knowledge base."""
+        """Search for relevant context across all knowledge base files."""
+        results = self.search_with_debug(query, top_k=top_k)
+        return [r["chunk"] for r in results]
+
+    def search_with_debug(self, query: str, top_k: int = 3) -> List[dict]:
+        """
+        Search knowledge base and return rich debug info.
+        Each result dict has: chunk, source, score
+        """
+        if not self.knowledge_base:
+            return []
+
+        # No embedding model — return first chunks with score=None
         if not self.embeddings or not self.model:
-            return self.knowledge_base[:top_k] if self.knowledge_base else []
-        
+            labels = getattr(self, "source_labels", ["unknown"] * len(self.knowledge_base))
+            return [
+                {"chunk": self.knowledge_base[i], "source": labels[i], "score": None}
+                for i in range(min(top_k, len(self.knowledge_base)))
+            ]
+
         try:
             query_embedding = self.model.encode(query)
-            
+            labels = getattr(self, "source_labels", ["unknown"] * len(self.embeddings))
+
             similarities = []
             for emb in self.embeddings:
-                similarity = np.dot(query_embedding, emb) / (np.linalg.norm(query_embedding) * np.linalg.norm(emb))
-                similarities.append(similarity)
-            
+                score = float(
+                    np.dot(query_embedding, emb) / (
+                        np.linalg.norm(query_embedding) * np.linalg.norm(emb)
+                    )
+                )
+                similarities.append(score)
+
             indices = np.argsort(similarities)[-top_k:][::-1]
-            relevant_chunks = [self.knowledge_base[idx] for idx in indices]
-            
-            return relevant_chunks
+            results = [
+                {
+                    "chunk": self.knowledge_base[idx],
+                    "source": labels[idx] if idx < len(labels) else "unknown",
+                    "score": round(similarities[idx], 4),
+                }
+                for idx in indices
+            ]
+            return results
+
         except Exception as e:
             st.sidebar.error(f"RAG search error: {str(e)}")
-            return self.knowledge_base[:top_k] if self.knowledge_base else []
-    
+            labels = getattr(self, "source_labels", ["unknown"] * len(self.knowledge_base))
+            return [
+                {"chunk": self.knowledge_base[i], "source": labels[i], "score": None}
+                for i in range(min(top_k, len(self.knowledge_base)))
+            ]
+
+
     def refresh_knowledge_base(self, platform='email'):
-        """Refresh knowledge base from local instructions file."""
+        """Refresh knowledge base from knowledge_base/ folder + instructions.txt."""
         self.build_knowledge_base(platform)
-        st.sidebar.success("✓ RAG knowledge base refreshed")
+        st.sidebar.success("✓ RAG knowledge base refreshed from all sources")
+
 
 # ────────────────────────────────────────────────
 # Supabase Database Service
@@ -1554,7 +1650,7 @@ def get_gemini_response(user_message=None, is_start=False, history="", is_greeti
     
     # Minimal system instructions (core rules only)
     minimal_instructions = """
-        You are Jaya, an AI assistant for Janashakthi Life Insurance PLC.
+        You are Shakthi, an AI assistant for Janashakthi Life Insurance PLC.
         You help customers with life insurance policy questions, claim guidance, and support.
         Always respond in a warm, professional, and empathetic tone.
 
@@ -1705,10 +1801,10 @@ def validate_ai_response(response_text, is_start=False, is_greeting=False, user_
             if clean_lines:
                 clean_response = '\n'.join(clean_lines).strip()
                 if not any(greeting in clean_response.lower() for greeting in ['hello', 'hi', 'hey', 'greeting', 'how can i help']):
-                    clean_response = "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
+                    clean_response = "Hello! 😊 I'm Shakthi from Janashakthi Life Insurance. How can I help you today?"
                 return clean_response
             else:
-                return "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
+                return "Hello! 😊 I'm Shakthi from Janashakthi Life Insurance. How can I help you today?"
         
         # For problem descriptions, keep JSON for parsing but don't show raw response
         # The parse_gemini_output function will extract and separate them
@@ -1837,7 +1933,7 @@ def process_agent_response(agent_output: str, user_message: str, is_greeting: bo
     
     elif is_greeting:
         if "team" in a_msg.lower() and ("forward" in a_msg.lower() or "notify" in a_msg.lower()):
-            a_msg = "Hello! 😊 I'm Jaya from Janashakthi Life Insurance. How can I help you today?"
+            a_msg = "Hello! 😊 I'm Shakthi from Janashakthi Life Insurance. How can I help you today?"
     
     return a_msg, team_config
 
@@ -2332,7 +2428,7 @@ if "processed_reply_ids" not in st.session_state:
 # ────────────────────────────────────────────────
 def main():
     st.set_page_config(
-        page_title="Jaya - Janashakthi Insurance Assistant",
+        page_title="Shakthi - Janashakthi Insurance Assistant",
         page_icon="🤖",
         layout="wide",
         initial_sidebar_state="expanded"
@@ -2562,6 +2658,78 @@ def main():
     # Handle FAQ panel prefill (sidebar button clicked)
     faq_prefill = st.session_state.pop("faq_prefill", None)
 
+    # ── AUTO-SUBMIT FAQ questions immediately (no button click needed) ──
+    if faq_prefill:
+        now_str = datetime.now().strftime("%I:%M %p")
+        is_greeting = not is_problem_description(faq_prefill)
+
+        st.session_state.chat_history.append({
+            "role": "user",
+            "message": faq_prefill,
+            "timestamp": now_str
+        })
+
+        if detect_calculator_intent(faq_prefill):
+            st.session_state.show_calculator = True
+
+        # Policy intercept (mirrors the normal chat path)
+        policy_intercepted = False
+        if POLICY_LOOKUP_AVAILABLE:
+            detected_pid = extract_policy_id(faq_prefill)
+            _policy_check_phrases = [
+                'check my policy', 'policy status', 'my policy number',
+                'policy details', 'check policy', 'view my policy',
+                'my policy status', 'policy info', 'my plan status',
+            ]
+            _wants_policy_check = any(p in faq_prefill.lower() for p in _policy_check_phrases)
+
+            if _wants_policy_check and not detected_pid:
+                ask_msg = (
+                    "Sure! I can look up your policy details right away. 😊\n\n"
+                    "Please share your **policy number** — it should be on your policy document "
+                    "or premium receipt (e.g., *LF123456*) and I'll pull up the full details for you instantly!"
+                )
+                st.session_state.chat_history.append({
+                    "role": "agent",
+                    "message": ask_msg,
+                    "timestamp": datetime.now().strftime("%I:%M %p")
+                })
+                policy_intercepted = True
+
+            elif detected_pid:
+                policy_info = get_policy_summary(detected_pid)
+                st.session_state.last_policy_shown = detected_pid
+                st.session_state.chat_history.append({
+                    "role": "agent",
+                    "message": policy_info,
+                    "timestamp": datetime.now().strftime("%I:%M %p")
+                })
+                policy_intercepted = True
+
+        if not policy_intercepted:
+            history_context = "\n".join([
+                f"{m['role']}: {m['message']}"
+                for m in st.session_state.chat_history[-3:]
+            ])
+            with st.spinner("🤖 Shakthi is thinking..."):
+                agent_output = get_gemini_response(
+                    user_message=faq_prefill,
+                    is_start=False,
+                    history=history_context,
+                    is_greeting=is_greeting
+                )
+                agent_message, team_config = process_agent_response(
+                    agent_output, faq_prefill, is_greeting
+                )
+
+            st.session_state.chat_history.append({
+                "role": "agent",
+                "message": agent_message,
+                "timestamp": datetime.now().strftime("%I:%M %p")
+            })
+
+        st.rerun()
+
     # Divider between voice tools and text input
     st.markdown("""
     <div style="
@@ -2576,7 +2744,7 @@ def main():
 
     # Platform-aware placeholder
     platform_icon = "📧" if st.session_state.current_platform == "email" else "💬"
-    placeholder = f"{platform_icon}  Ask Jaya anything about your policy..."
+    placeholder = f"{platform_icon}  Ask Shakthi anything about your policy..."
 
     with st.form(key="chat_form", clear_on_submit=True):
         col1, col2 = st.columns([9, 1])
@@ -2584,7 +2752,7 @@ def main():
             user_input = st.text_input(
                 "Message",
                 placeholder=placeholder,
-                value=faq_prefill or "",
+                value="",
                 key="input",
                 label_visibility="collapsed"
             )
@@ -2596,6 +2764,7 @@ def main():
             )
 
     if submitted and user_input.strip():
+
         now_str = datetime.now().strftime("%I:%M %p")
         
         is_greeting = not is_problem_description(user_input)

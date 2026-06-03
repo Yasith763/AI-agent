@@ -1,0 +1,161 @@
+# Janashakthi Life Insurance — Claims Guide
+# Source: Janashakthi Life Insurance PLC Product Knowledge Base
+
+## Overview of Claim Types
+
+Janashakthi Life Insurance handles the following claim types:
+
+1. Death Claims (Level 2 — Claims Team, PRIORITY 1)
+2. Hospital / Medical Claims (Level 2 — Claims Team, PRIORITY 1)
+3. Accident / Disability Claims (Level 2 — Claims Team, PRIORITY 1)
+4. Maturity Claims (Level 2 — Claims Team, PRIORITY 3)
+5. Surrender Claims (Level 1 — Policy Helpdesk)
+6. Critical Illness Claims (Level 2 — Claims Team, PRIORITY 1)
+
+---
+
+## HOW TO FILE A CLAIM — Step by Step
+
+### Step 1: Notify Janashakthi Immediately
+- Call: 011 2 348 348
+- Email: claims@janashakthi.lk
+- Visit nearest branch (100+ island-wide)
+- Or message Shakthi (this chatbot) — we'll connect you with the Claims Team instantly
+
+### Step 2: Collect the Required Documents (see below by claim type)
+
+### Step 3: Submit Documents
+- In person at any branch OR
+- By registered post to: Claims Department, Janashakthi Life Insurance, No. 65 Dharmapala Mawatha, Colombo 03
+
+### Step 4: Track Your Claim
+- Get your claim reference number from the branch/call center
+- Claims Team will contact you by email/phone with updates
+- Processing times: 7–21 working days depending on claim type
+
+---
+
+## DEATH CLAIM — Documents Required
+
+Submit ALL of the following:
+
+1. **Original Policy Document** (the certificate of insurance)
+2. **Death Certificate** — original + certified copy (from Registrar of Deaths)
+3. **Claimant's National Identity Card (NIC)** — copy of nominee/claimant's NIC
+4. **Completed Claim Form** — available at any branch or www.janashakthi.com
+5. **Bank Account Details** — nominee's/claimant's bank passbook copy or bank certificate
+6. If death was due to ILLNESS: **Medical Records** (hospital records, doctor's reports, cause of death certificate)
+7. If death was due to ACCIDENT: **Police Report** (FIR or magistrate's report) + post-mortem report
+8. If death was RECENT (within 2 years of policy start): Additional medical history may be required
+
+**Processing Time:** 14–21 working days after ALL documents received
+**Payment:** Directly to nominee's bank account
+
+---
+
+## HOSPITAL / MEDICAL CLAIM — Documents Required
+
+1. **Original Policy Document**
+2. **Hospital Discharge Summary** (stamped by hospital)
+3. **Original Medical Bills and Receipts** (all bills for consultation, treatment, medicine)
+4. **Completed Claim Form** (from branch or website)
+5. **Attending Doctor's Certificate** (describing diagnosis and treatment)
+6. **Investigation Reports** (lab tests, X-rays, scans — if applicable)
+7. **Claimant's NIC copy**
+
+**Processing Time:** 7–14 working days
+**Note:** Claims must be submitted within 30 days of discharge from hospital
+
+---
+
+## ACCIDENT / DISABILITY CLAIM — Documents Required
+
+1. **Original Policy Document**
+2. **Police Report / FIR** (filed at the time of accident)
+3. **Medical Certificate** describing injuries and disability
+4. **Completed Claim Form**
+5. **Hospital Records** (if hospitalized after accident)
+6. **Claimant's NIC copy**
+7. For DISABILITY claims: **Medical Board Certificate** confirming permanent total disability
+
+---
+
+## MATURITY CLAIM — How It Works
+
+When your policy matures:
+1. **30 days before maturity:** Janashakthi sends you an advance notice by post and/or email
+2. **Submit to nearest branch:**
+   - Original policy document
+   - Your NIC copy
+   - Bank account details (passbook copy or bank certificate)
+3. **Janashakthi processes payment** to your bank account within 7–14 working days
+
+No additional forms needed for maturity claims — it's a straightforward process!
+
+---
+
+## CRITICAL ILLNESS CLAIM — Documents Required
+
+(Applicable only if you have the Critical Illness Rider attached to your policy)
+
+**Covered Illnesses:** Cancer, heart attack, stroke, kidney failure, liver failure, major organ transplant, paralysis, blindness, deafness, and 20+ more conditions
+
+1. **Original Policy Document**
+2. **Doctor's Certificate** confirming the specific illness and diagnosis date
+3. **Specialist's Report** (oncologist report for cancer, cardiologist for heart attack, etc.)
+4. **Biopsy/Laboratory Reports** (for cancer)
+5. **Hospital Records** confirming diagnosis and treatment
+6. **Completed Claim Form**
+
+**Processing Time:** 14–21 working days (priority handling)
+
+---
+
+## CLAIM PROCESSING TIMES (Summary)
+
+| Claim Type | Processing Time |
+|---|---|
+| Death Claim | 14–21 working days |
+| Hospital/Medical Claim | 7–14 working days |
+| Maturity Claim | 7–14 working days |
+| Critical Illness Claim | 14–21 working days |
+| Simple/Complete Documentation | 5–7 working days |
+| Complicated/Disputed Claims | May take longer |
+
+---
+
+## CLAIM STATUS — How to Track
+
+- **By phone:** Call 011 2 348 348 and quote your claim reference number
+- **By email:** Email claims@janashakthi.lk with your claim reference
+- **In person:** Visit any branch with your claim reference number
+
+---
+
+## CLAIM DISPUTES AND APPEALS
+
+If your claim is rejected or you disagree with the payout amount:
+1. Request a written explanation from the Claims Team
+2. Gather additional supporting documents
+3. Submit a formal appeal — the case escalates to **Level 3 (Senior Support Team)**
+4. Senior Support: support@janashakthi.lk | #senior-support
+5. If still unresolved: Contact the Insurance Regulatory Commission of Sri Lanka (IRCSL)
+
+---
+
+## COMMON CLAIM MISTAKES TO AVOID
+
+1. **Delaying notification** — Notify Janashakthi as soon as possible after the event
+2. **Incomplete documents** — Missing even one document delays the entire claim
+3. **Submitting photocopies only** — Always bring originals for verification
+4. **Not updating nominee** — Ensure your nominee details are always current
+5. **Not reading exclusions** — Some causes of death/illness may be excluded (e.g., suicide in first 2 years)
+
+---
+
+## CONTACT FOR CLAIMS
+
+- **Claims Team (Level 2):** claims@janashakthi.lk | #claims-team | Priority 1 for death/hospital
+- **Customer Service:** 011 2 348 348
+- **Head Office:** No. 65, Dharmapala Mawatha, Colombo 03, Sri Lanka
+- **Website:** https://www.janashakthi.com

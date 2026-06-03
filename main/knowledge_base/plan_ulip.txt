@@ -1,0 +1,124 @@
+# Janashakthi Life Insurance — Unit-Linked Insurance Plans (ULIP)
+# Source: Janashakthi Life Insurance PLC Product Knowledge Base
+
+## What is a Unit-Linked Plan (ULIP)?
+
+A Janashakthi Unit-Linked Insurance Plan (ULIP) combines life insurance coverage
+with market-linked investment returns. Part of your premium goes toward life protection,
+and the remainder is invested in a fund of your choice (equity, debt, or balanced).
+
+Unlike Endowment Plans which offer guaranteed bonuses, ULIP returns depend on the
+performance of your chosen investment fund — meaning returns can be HIGHER during
+good market conditions, but also LOWER during downturns.
+
+---
+
+## How Does a ULIP Work?
+
+1. You pay your monthly/annual premium
+2. A portion covers your LIFE INSURANCE cost (mortality charge)
+3. The REMAINING portion is invested into "units" of your chosen fund
+4. Your policy value = Number of units × Current unit price (Net Asset Value / NAV)
+5. At maturity OR death, you (or your nominee) receive the fund value
+
+---
+
+## Available Investment Funds
+
+Janashakthi ULIPs typically offer these fund options:
+
+| Fund Type | Risk Level | Composition | Expected Returns |
+|---|---|---|---|
+| Equity Growth Fund | High | 70–100% stocks | Highest (long-term) |
+| Balanced Fund | Medium | 40–60% stocks + bonds | Moderate |
+| Conservative/Debt Fund | Low | Mostly bonds/fixed income | Lower but stable |
+
+You can usually SWITCH funds during the policy term (subject to conditions).
+
+---
+
+## Key Features
+
+- **Flexible Premiums:** Some ULIPs allow you to increase or decrease premium payments
+- **Partial Withdrawals:** After the lock-in period (usually 3–5 years), you can withdraw part of your fund value
+- **Fund Switching:** Change between equity/balanced/debt funds during the policy term
+- **Transparency:** You can check your fund NAV and unit count anytime
+- **Life Cover:** A minimum death benefit is guaranteed regardless of fund performance
+- **Top-Up Option:** Make additional lump sum investments to buy more units
+
+---
+
+## Who Is It Best For?
+
+- Investors comfortable with market fluctuations seeking higher long-term returns
+- Young professionals (age 25–40) with a long investment horizon
+- People who already have term insurance and want market-linked growth
+- Those who want flexibility to switch funds based on market conditions
+
+---
+
+## Risk Warning
+
+ULIP fund values CAN go down if markets fall. Unlike Endowment Plans:
+- There are NO guaranteed bonuses
+- Your maturity value depends entirely on fund performance
+- In a bad market year, your policy value might be LESS than your premiums paid
+
+This is why ULIPs are recommended for those with a medium-to-long term horizon (10+ years).
+
+---
+
+## Charges in a ULIP
+
+ULIPs have several charges deducted from your premium or fund value:
+
+1. **Premium Allocation Charge:** Deducted upfront from your premium before investment
+2. **Mortality Charge:** Monthly deduction for your life insurance cover
+3. **Fund Management Charge:** Annual fee for managing the investment fund (0.5–1.5%)
+4. **Policy Administration Charge:** Fixed monthly admin fee
+5. **Surrender/Discontinuance Charge:** If you exit before the lock-in period
+
+These charges reduce your net investment. Always compare with your Janashakthi adviser.
+
+---
+
+## Death Benefit Under ULIP
+
+On the policyholder's death:
+- Nominee receives the HIGHER of: (a) Sum Assured OR (b) Current Fund Value
+- This ensures the nominee always gets at least the guaranteed life cover amount
+
+---
+
+## Partial Withdrawal Rules (Typical)
+
+- After lock-in period (usually 3–5 years): You can withdraw up to 20–30% of fund value per year
+- Minimum fund balance must be maintained
+- Number of free withdrawals per year is limited
+
+---
+
+## Maturity Benefit
+
+At policy maturity, you receive the TOTAL FUND VALUE (current unit price × number of units).
+This could be MORE or LESS than the sum of premiums paid, depending on market performance.
+
+---
+
+## ULIP vs Endowment vs Term — Quick Comparison
+
+| Feature | ULIP | Endowment | Term |
+|---|---|---|---|
+| Returns | Market-linked | Guaranteed bonus | No maturity payout |
+| Risk | Medium-High | Low | None |
+| Life cover | ✅ Yes | ✅ Yes | ✅ Yes (high) |
+| Flexibility | High | Low | None |
+| Premiums | Medium | Medium | Very low |
+
+---
+
+## Contact for ULIP Queries
+
+- **Policy Helpdesk (Level 1):** helpdesk@janashakthi.lk | #policy-helpdesk
+- **Customer Service:** 011 2 348 348
+- **Website:** https://www.janashakthi.com

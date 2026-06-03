@@ -1,6 +1,6 @@
 """
 UI Components Module
-Handles all frontend/UI rendering for the Jaya — Janashakthi Life Insurance Assistant.
+Handles all frontend/UI rendering for the Shakthi — Janashakthi Life Insurance Assistant.
 """
 
 import os
@@ -45,7 +45,7 @@ def render_header():
     
     st.markdown(f"""
     <div class="{header_class}">
-        <h1 class="header-title">🏛️ Jaya — Janashakthi Life Insurance Assistant</h1>
+        <h1 class="header-title">🏛️ Shakthi — Janashakthi Life Insurance Assistant</h1>
         <p class="header-subtitle">
             Platform: <span class="platform-badge {platform_badge}">{platform_name}</span> | 
             Session: {st.session_state.session_id} | 
@@ -90,9 +90,9 @@ def render_agent_status():
         issue_sep = ""
 
     html_content = f"""<div class="{agent_class}">
-    <div class="{avatar_class}">J</div>
+    <div class="{avatar_class}">S</div>
     <div class="agent-info">
-        <h3>Jaya &mdash; Janashakthi Insurance Assistant</h3>
+        <h3>Shakthi &mdash; Janashakthi Insurance Assistant</h3>
         <p class="agent-status"><span style="color:#00d9a6;font-weight:600;">&#11044; Online</span>&nbsp;&bull;&nbsp;{contact_status}{issue_sep}</p>
     </div>
 </div>"""
@@ -125,9 +125,9 @@ def render_message(role, message, timestamp):
                     font-size:0.75rem;font-weight:800;color:#fff;
                     flex-shrink:0;margin-bottom:0.3rem;
                     box-shadow:0 2px 8px rgba(200,168,75,0.35);
-                ">J</div>
+                ">S</div>
                 <div style="flex:1;">
-                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;">JAYA</div>
+                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;">SHAKTHI</div>
                     <div class="message-content agent-bubble">{message}</div>
                 </div>
             </div>
@@ -453,7 +453,7 @@ def render_faq_panel():
     """
     st.divider()
     st.subheader("📋 Quick Questions")
-    st.caption("Click a question to ask Jaya instantly:")
+    st.caption("Click a question to ask Shakthi instantly:")
 
     faq_items = [
         ("🏦", "What is an Endowment Plan?"),
@@ -543,24 +543,118 @@ def render_calculator_widget():
 
 
 def render_rag_debug(rag_system):
-
-    """Render RAG system debug section."""
+    """Render RAG system debug section — visual similarity inspector."""
     st.divider()
-    st.subheader("🔍 RAG System Debug")
-    
-    if st.button("🔄 Refresh Knowledge Base", use_container_width=True):
+
+    # Header row
+    kb_size = len(getattr(rag_system, "knowledge_base", []))
+    source_labels = getattr(rag_system, "source_labels", [])
+    unique_files = sorted(set(source_labels)) if source_labels else []
+
+    st.markdown(
+        f"<p style='font-size:0.7rem;color:#4a5a7a;font-weight:700;"
+        f"letter-spacing:0.06em;margin-bottom:0.3rem;'>🔍 RAG INSPECTOR</p>",
+        unsafe_allow_html=True,
+    )
+
+    # Stats row
+    col_a, col_b = st.columns(2)
+    col_a.metric("Chunks", kb_size)
+    col_b.metric("Files", len(unique_files))
+
+    # File list
+    if unique_files:
+        with st.expander("📂 Loaded files", expanded=False):
+            for f in unique_files:
+                count = source_labels.count(f)
+                st.markdown(
+                    f"<div style='font-size:0.75rem;padding:0.2rem 0;"
+                    f"color:#c8d8e8;'>"
+                    f"<span style='color:#C8A84B;'>■</span> "
+                    f"<code style='font-size:0.72rem;'>{f}</code> "
+                    f"<span style='color:#4a5a7a;'>({count} chunks)</span></div>",
+                    unsafe_allow_html=True,
+                )
+
+    # Refresh button
+    if st.button("🔄 Rebuild Knowledge Base", use_container_width=True):
         if rag_system:
             rag_system.refresh_knowledge_base(st.session_state.current_platform)
-            st.success("✅ Knowledge base refreshed!")
-    
-    # Debug query box
-    debug_query = st.text_input("Test RAG query:", placeholder="Enter a query to test RAG...", key="rag_debug")
-    if debug_query:
-        if rag_system:
-            relevant_chunks = rag_system.search_relevant_context(debug_query, top_k=3)
-            if relevant_chunks:
-                st.write("**Relevant Context:**")
-                for i, chunk in enumerate(relevant_chunks, 1):
-                    st.text_area(f"Chunk {i}", chunk, height=100)
-            else:
-                st.warning("No relevant context found")
+
+    st.divider()
+
+    # ── Live Query Tester ──────────────────────────────────────
+    st.markdown(
+        "<p style='font-size:0.72rem;color:#C8A84B;font-weight:700;"
+        "letter-spacing:0.05em;'>🧪 LIVE QUERY TEST</p>",
+        unsafe_allow_html=True,
+    )
+    st.caption("Type any query to see which knowledge base chunks Shakthi would use to answer.")
+
+    debug_query = st.text_input(
+        "Test query",
+        placeholder="e.g. what is an endowment plan?",
+        key="rag_debug",
+        label_visibility="collapsed",
+    )
+
+    if debug_query and rag_system:
+        results = rag_system.search_with_debug(debug_query, top_k=3)
+
+        if not results:
+            st.warning("No results found — is the knowledge base initialized?")
+        else:
+            for i, res in enumerate(results, 1):
+                score = res.get("score")
+                source = res.get("source", "unknown")
+                chunk = res.get("chunk", "")
+
+                # Score color
+                if score is None:
+                    score_color = "#4a5a7a"
+                    score_label = "N/A"
+                    bar_w = 50
+                elif score >= 0.75:
+                    score_color = "#00d9a6"
+                    score_label = f"{score:.2%} ✓ HIGH"
+                    bar_w = int(score * 100)
+                elif score >= 0.50:
+                    score_color = "#C8A84B"
+                    score_label = f"{score:.2%} ~ MED"
+                    bar_w = int(score * 100)
+                else:
+                    score_color = "#e05c5c"
+                    score_label = f"{score:.2%} ✗ LOW"
+                    bar_w = max(int(score * 100), 5)
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        background:rgba(255,255,255,0.03);
+                        border:1px solid rgba(255,255,255,0.07);
+                        border-left:3px solid {score_color};
+                        border-radius:8px;
+                        padding:0.6rem 0.75rem;
+                        margin-bottom:0.5rem;
+                    ">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+                            <span style="font-size:0.7rem;font-weight:700;color:{score_color};">
+                                #{i} · {score_label}
+                            </span>
+                            <code style="font-size:0.65rem;color:#C8A84B;background:rgba(200,168,75,0.1);
+                                         padding:0.1rem 0.35rem;border-radius:4px;">
+                                {source}
+                            </code>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:4px;margin-bottom:0.5rem;">
+                            <div style="width:{bar_w}%;height:4px;background:{score_color};border-radius:4px;
+                                         transition:width 0.4s ease;"></div>
+                        </div>
+                        <div style="font-size:0.73rem;color:#8899a8;line-height:1.45;
+                                     max-height:80px;overflow:hidden;">
+                            {chunk[:280]}{"…" if len(chunk) > 280 else ""}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
