@@ -57,61 +57,107 @@ def render_header():
 
 
 def render_agent_status():
-    """Render agent status indicator."""
+    """Render agent status indicator — modern glassmorphism card."""
     platform = st.session_state.current_platform
     agent_class = "agent-status-container" if platform == "slack" else "agent-status-container email-agent-status"
     avatar_class = "agent-avatar" if platform == "slack" else "agent-avatar email-avatar"
-    
+
+    # Contact status pill — build outside f-string to avoid nested brace issues
     if platform == 'email':
-        contact_status = "✅ Email provided" if st.session_state.user_email else "📧 Email needed"
+        if st.session_state.user_email:
+            contact_status = "<span style='color:#00d9a6'>&#10003; Email set</span>"
+        else:
+            contact_status = "<span style='color:#C8A84B'>&#9679; Email needed</span>"
     else:
-        contact_status = "✅ Slack ID provided" if st.session_state.user_slack_id else "💬 Slack ID needed"
-    
-    # Instructions file status
-    instructions_status = "✅ Local" if os.path.exists("instructions.txt") else "📄 Default"
-    
-    st.markdown(f"""
-    <div class="{agent_class}">
-        <div class="{avatar_class}">J</div>
-        <div class="agent-info">
-            <h3>Jaya — Janashakthi Insurance Assistant</h3>
-            <p class="agent-status">🟢 Live Support | {contact_status} | Instructions: {instructions_status} | Active Issues: {len(st.session_state.active_issues)}</p>
-        </div>
+        if st.session_state.user_slack_id:
+            contact_status = "<span style='color:#00d9a6'>&#10003; Slack ID set</span>"
+        else:
+            contact_status = "<span style='color:#C8A84B'>&#9679; Slack ID needed</span>"
+
+    # Issue count badge — build fully outside f-string
+    issue_count = len(st.session_state.active_issues)
+    if issue_count > 0:
+        label = "issue" if issue_count == 1 else "issues"
+        issue_sep = (
+            f"&nbsp;&bull;&nbsp;"
+            f"<span style='background:rgba(200,168,75,0.15);color:#C8A84B;"
+            f"padding:0.08rem 0.5rem;border-radius:999px;"
+            f"font-size:0.68rem;font-weight:700;"
+            f"border:1px solid rgba(200,168,75,0.3);'>"
+            f"{issue_count} {label}</span>"
+        )
+    else:
+        issue_sep = ""
+
+    html_content = f"""<div class="{agent_class}">
+    <div class="{avatar_class}">J</div>
+    <div class="agent-info">
+        <h3>Jaya &mdash; Janashakthi Insurance Assistant</h3>
+        <p class="agent-status"><span style="color:#00d9a6;font-weight:600;">&#11044; Online</span>&nbsp;&bull;&nbsp;{contact_status}{issue_sep}</p>
     </div>
-    """, unsafe_allow_html=True)
+</div>"""
+    st.markdown(html_content, unsafe_allow_html=True)
 
 
 # ────────────────────────────────────────────────
 # Message Rendering
 # ────────────────────────────────────────────────
 def render_message(role, message, timestamp):
-    """Render a chat message bubble."""
+    """Render a chat message bubble — modern glassmorphism style."""
     if role == "system":
         st.markdown(f"""
         <div class="message-bubble system-message">
             <div class="message-content system-bubble">
-                📢 {message}
-            </div>
-            <div class="message-time">{timestamp}</div>
-        </div>
-        """, unsafe_allow_html=True)
-    elif role == "agent":
-        st.markdown(f"""
-        <div class="message-bubble agent-message">
-            <div class="message-content agent-bubble">
                 {message}
             </div>
             <div class="message-time">{timestamp}</div>
         </div>
         """, unsafe_allow_html=True)
+
+    elif role == "agent":
+        st.markdown(f"""
+        <div class="message-bubble agent-message">
+            <div style="display:flex;align-items:flex-end;gap:0.5rem;">
+                <div style="
+                    width:30px;height:30px;border-radius:50%;
+                    background:linear-gradient(135deg,#003B8E,#C8A84B);
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:0.75rem;font-weight:800;color:#fff;
+                    flex-shrink:0;margin-bottom:0.3rem;
+                    box-shadow:0 2px 8px rgba(200,168,75,0.35);
+                ">J</div>
+                <div style="flex:1;">
+                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;">JAYA</div>
+                    <div class="message-content agent-bubble">{message}</div>
+                </div>
+            </div>
+            <div class="message-time" style="padding-left:2.4rem;">
+                <span style="color:#2d6ef5;font-size:0.62rem;">&#9679;</span> {timestamp}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
     else:
         bubble_class = "user-bubble" if st.session_state.current_platform == "slack" else "user-bubble email-user-bubble"
         st.markdown(f"""
         <div class="message-bubble user-message">
-            <div class="message-content {bubble_class}">
-                {message}
+            <div style="display:flex;align-items:flex-end;gap:0.5rem;justify-content:flex-end;">
+                <div style="flex:1;">
+                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;text-align:right;">YOU</div>
+                    <div class="message-content {bubble_class}">{message}</div>
+                </div>
+                <div style="
+                    width:30px;height:30px;border-radius:50%;
+                    background:linear-gradient(135deg,#6b7280,#374151);
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:0.75rem;font-weight:800;color:#fff;
+                    flex-shrink:0;margin-bottom:0.3rem;
+                    box-shadow:0 2px 8px rgba(0,0,0,0.3);
+                ">U</div>
             </div>
-            <div class="message-time">{timestamp}</div>
+            <div class="message-time" style="padding-right:2.4rem;justify-content:flex-end;">
+                {timestamp} <span style="color:#C8A84B;font-size:0.62rem;">&#10003;&#10003;</span>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -398,14 +444,102 @@ def render_voice_features():
 
 
 
+def render_faq_panel():
+    """Render a quick-access FAQ panel in the sidebar.
+    
+    Shows clickable buttons for common insurance questions.
+    When clicked, the question is pre-filled into the chat input
+    via st.session_state so it gets submitted on the next rerun.
+    """
+    st.divider()
+    st.subheader("📋 Quick Questions")
+    st.caption("Click a question to ask Jaya instantly:")
+
+    faq_items = [
+        ("🏦", "What is an Endowment Plan?"),
+        ("🔍", "Check my policy status"),
+        ("📝", "How do I make a claim?"),
+        ("💰", "What is surrender value?"),
+        ("📅", "How to reinstate a lapsed policy?"),
+        ("🏥", "What documents do I need for a hospital claim?"),
+        ("👶", "Tell me about Children's Plans"),
+        ("💎", "What is a Unit-Linked Plan?"),
+    ]
+
+    for icon, question in faq_items:
+        btn_key = f"faq_{question[:20].replace(' ', '_')}"
+        if st.button(f"{icon} {question}", key=btn_key, use_container_width=True):
+            st.session_state.faq_prefill = question
+            st.rerun()
+
+
+# ────────────────────────────────────────────────
+# Calculator Intent Detection
+# ────────────────────────────────────────────────
+_CALCULATOR_INTENT_KEYWORDS = [
+    # How-much payout / claim questions
+    "how much will i get", "how much do i get", "how much would i get",
+    "how much can i get", "how much am i entitled", "how much will i receive",
+    "how much do i receive", "how much would i receive", "how much is the payout",
+    "how much is the claim", "how much is my claim", "how much is my payout",
+    "how much will i be paid", "how much payout", "how much benefit",
+    "what will i get", "what will i receive", "what is the payout",
+    "what is my payout", "what is the benefit", "what is my benefit",
+    "maturity value", "maturity payout", "maturity amount",
+    "claim amount", "claim value", "benefit amount", "payout amount",
+    "how much money will i get", "how much money do i get",
+    "calculate my claim", "calculate payout", "calculate benefit",
+    "estimate payout", "estimate claim", "estimate benefit",
+    "sum assured", "expected payout", "policy payout",
+]
+
+
+def detect_calculator_intent(user_message: str) -> bool:
+    """
+    Returns True if the user's message is asking about payout/claim amounts,
+    which should trigger the calculator widget to auto-expand.
+    """
+    msg_lower = user_message.lower()
+    return any(kw in msg_lower for kw in _CALCULATOR_INTENT_KEYWORDS)
+
+
 def render_calculator_widget():
-    """Render the Janashakthi Premium & Benefit Calculator in the sidebar."""
-    if _CALCULATOR_AVAILABLE:
-        render_calculator_sidebar()
-    else:
+    """Render the Janashakthi Premium & Benefit Calculator in the sidebar.
+    Auto-expands with a highlight banner when triggered by a payout/claim question.
+    """
+    if not _CALCULATOR_AVAILABLE:
         st.divider()
         st.subheader("💰 Premium Calculator")
         st.info("Calculator module not loaded. Ensure calculator.py is in the main/ directory.")
+        return
+
+    # Check if calculator was triggered by a payout/claim question
+    triggered = st.session_state.get("show_calculator", False)
+
+    if triggered:
+        st.divider()
+        st.markdown(
+            """
+            <div style="
+              background: linear-gradient(135deg, #1a2a0a, #1e3010);
+              border: 1.5px solid #C8A84B;
+              border-radius: 12px;
+              padding: 0.75rem 1rem;
+              margin-bottom: 0.5rem;
+            ">
+              <span style="color:#C8A84B; font-weight:700; font-size:0.9rem;">💡 Calculator Tip</span><br>
+              <span style="color:#c8d8e8; font-size:0.82rem;">
+                Based on your question, use the calculator below to estimate
+                your <strong style="color:#C8A84B;">payout or maturity value</strong>.
+              </span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        # Clear the flag so it doesn't persist across reruns unnecessarily
+        st.session_state.show_calculator = False
+
+    render_calculator_sidebar()
 
 
 def render_rag_debug(rag_system):

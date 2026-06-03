@@ -59,6 +59,28 @@ MOCK_POLICIES = {
         "maturity_date": "2026-01-20",
         "nominee": "T. Jayasinghe (Child)",
     },
+    "LF111111": {
+        "holder_name": "N. Wickramasinghe",
+        "plan_name": "Janashakthi Unit-Linked Plan (Balanced Fund)",
+        "status": "Active",
+        "premium_amount": "Rs. 5,000 / month",
+        "sum_assured": "Rs. 600,000",
+        "next_due_date": "2026-07-01",
+        "commencement_date": "2020-07-01",
+        "maturity_date": "2035-07-01",
+        "nominee": "D. Wickramasinghe (Spouse)",
+    },
+    "LF222222": {
+        "holder_name": "A. Gunawardena",
+        "plan_name": "Janashakthi Term Insurance Plan (15-year)",
+        "status": "Lapsed",
+        "premium_amount": "Rs. 850 / month (lapsed)",
+        "sum_assured": "Rs. 2,000,000",
+        "next_due_date": "N/A (Lapsed)",
+        "commencement_date": "2019-03-15",
+        "maturity_date": "2034-03-15",
+        "nominee": "B. Gunawardena (Parent)",
+    },
 }
 
 # ────────────────────────────────────────────────
@@ -103,6 +125,22 @@ def check_policy_status(policy_id: str, supabase_client=None) -> dict | None:
 
     # ── Fall back to mock data ──
     return MOCK_POLICIES.get(pid, None)
+
+
+def get_policy_summary_for_context(policy_id: str, info: dict) -> str:
+    """
+    Return a short plain-text summary of the policy.
+    Used when injecting policy context into the Gemini prompt.
+    """
+    return (
+        f"Policy {policy_id}: {info.get('plan_name', 'N/A')} | "
+        f"Holder: {info.get('holder_name', 'N/A')} | "
+        f"Status: {info.get('status', 'N/A')} | "
+        f"Premium: {info.get('premium_amount', 'N/A')} | "
+        f"Sum Assured: {info.get('sum_assured', 'N/A')} | "
+        f"Next Due: {info.get('next_due_date', 'N/A')} | "
+        f"Maturity: {info.get('maturity_date', 'N/A')}"
+    )
 
 
 def format_policy_card(policy_id: str, info: dict) -> str:

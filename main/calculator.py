@@ -135,7 +135,9 @@ def render_calculator_sidebar():
     st.divider()
     st.subheader("💰 Premium Calculator")
 
-    with st.expander("Calculate Your Premium (click to expand)"):
+    # Auto-expand if triggered by a payout/claim question from the user
+    _auto_expand = st.session_state.get("show_calculator", False)
+    with st.expander("Calculate Your Premium (click to expand)", expanded=_auto_expand):
         plan_type = st.selectbox(
             "Plan Type",
             ["Endowment Plan", "Term Life Plan"],

@@ -64,8 +64,10 @@ from ui_components import (
     render_teams_configuration,
     render_testing_tools,
     render_voice_features,
+    render_faq_panel,
     render_calculator_widget,
-    render_rag_debug
+    render_rag_debug,
+    detect_calculator_intent,
 )
 
 # ────────────────────────────────────────────────
@@ -1508,6 +1510,23 @@ def get_gemini_response(user_message=None, is_start=False, history="", is_greeti
         - Active Issues: {len(st.session_state.active_issues)}
         - Contact Info Provided: {'YES - Do NOT ask for contact info' if has_contact_info else 'NO - ' + contact_request}
         """
+
+    # ─── Inject last-shown policy context so follow-up questions are answered correctly ───
+    last_policy = st.session_state.get('last_policy_shown')
+    policy_context_str = ""
+    if last_policy:
+        pi = last_policy['policy_info']
+        policy_context_str = (
+            f"\n        - Last Policy Shown: {last_policy['policy_id']} | "
+            f"Plan: {pi.get('plan_name', 'N/A')} | "
+            f"Holder: {pi.get('holder_name', 'N/A')} | "
+            f"Status: {pi.get('status', 'N/A')} | "
+            f"Premium: {pi.get('premium_amount', 'N/A')} | "
+            f"Sum Assured: {pi.get('sum_assured', 'N/A')}"
+            f"\n        NOTE: The customer may be asking follow-up questions about this policy. "
+            f"Answer using the above details. Do NOT output JSON for follow-up questions."
+        )
+        session_info += policy_context_str
     
     # ═══════════════════════════════════════════════════════════════════
     # SECTION 4: Get Available Teams
@@ -1535,27 +1554,36 @@ def get_gemini_response(user_message=None, is_start=False, history="", is_greeti
     
     # Minimal system instructions (core rules only)
     minimal_instructions = """
-        You are Savi, a KAST support AI agent. Follow these rules:
+        You are Jaya, an AI assistant for Janashakthi Life Insurance PLC.
+        You help customers with life insurance policy questions, claim guidance, and support.
+        Always respond in a warm, professional, and empathetic tone.
 
         1. GREETINGS: For simple greetings (hi/hello/thanks), respond warmly. NO JSON output.
 
-        2. PROBLEMS: When user describes a problem:
-        - Output valid JSON with team routing info
+        2. POLICY FAQ: When a user asks a general insurance question (what is endowment,
+           how does a claim work, surrender value, reinstatement, premium, etc.):
+           - Answer directly and helpfully using the RAG context provided.
+           - Do NOT output JSON for pure FAQ questions.
+           - If the question is about THEIR specific policy (a follow-up after a policy card
+             was shown), use the 'Last Policy Shown' context in the session info.
+
+        3. PROBLEMS / ROUTING: When user describes a specific problem needing team help:
+        - Output valid JSON with team routing info FIRST
         - Include "priority" field (1=Critical/1hr, 2=High/24hr, 3=Normal/2days)
         - Then write friendly acknowledgment message
         - Then team notification with [ID] placeholder
         - Ask for contact info if not provided
 
-        3. JSON FORMAT:
+        4. JSON FORMAT:
         Email: {"team_name": "X", "email": "X", "summary": "X", "priority": 1-3}
         Slack: {"team_name": "X", "slack_channel": "#X", "summary": "X", "level": 1-3, "priority": 1-3}
 
-        4. RESPONSE STRUCTURE:
+        5. RESPONSE STRUCTURE (for routing only):
         Line 1: Friendly intro acknowledging the problem
         Line 2: Team notification with Issue: [ID]
         Line 3: Contact info request (if needed)
 
-        5. Use RAG context below to determine correct team and priority.
+        6. Use RAG context below to determine correct team and provide accurate answers.
         """
     
     # ───────────────────────────────────────────────────────────────
@@ -2304,7 +2332,7 @@ if "processed_reply_ids" not in st.session_state:
 # ────────────────────────────────────────────────
 def main():
     st.set_page_config(
-        page_title="Savi - Unified Support Portal",
+        page_title="Jaya - Janashakthi Insurance Assistant",
         page_icon="🤖",
         layout="wide",
         initial_sidebar_state="expanded"
@@ -2400,22 +2428,37 @@ def main():
     
     # Input form
     st.markdown('<div class="input-container">', unsafe_allow_html=True)
-    
-    # Voice input button (outside form) - Auto-submit to chat
+
+    # ── Modern Input Bar ──────────────────────────────────────────
+    # Voice controls row (only when mic available)
     if SPEECH_RECOGNITION_AVAILABLE and voice_handler and voice_handler.mic_available:
-        # Voice response toggle
-        col_toggle, col_spacer = st.columns([3, 1])
+
+        # Compact top bar: voice toggle + status
+        st.markdown("""
+        <div style="
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.35rem 0.5rem 0.6rem;
+        ">
+            <span style="font-size:0.75rem; color:#4a5a7a; font-weight:600; letter-spacing:0.05em;">
+                VOICE
+            </span>
+            <div style="flex:1; height:1px; background:rgba(255,255,255,0.05);"></div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        col_toggle, col_tts_hint = st.columns([5, 3])
         with col_toggle:
             voice_enabled = st.checkbox(
-                "🔊 Enable Voice Responses (Read replies aloud)",
+                "🔊 Read replies aloud",
                 value=st.session_state.voice_responses_enabled,
                 key="voice_response_toggle"
             )
             st.session_state.voice_responses_enabled = voice_enabled
-            
+        with col_tts_hint:
             if voice_enabled and not TTS_ENGINE:
-                st.warning("⚠️ TTS not available. Install: `pip3 install pyttsx3` or `pip3 install gtts`")
-        
+                st.caption("⚠️ TTS unavailable — `pip install pyttsx3`")
+
+        # Voice + Upload buttons
         col_voice, col_upload = st.columns([1, 1])
         with col_voice:
             if st.button("🎤 Voice Input", width='stretch', type="secondary"):
@@ -2515,24 +2558,43 @@ def main():
                         st.success(f"✅ Audio transcribed and sent!")
                         st.rerun()
     
-    # Text input form
+    # ── Text Input Form ──────────────────────────────────────────
+    # Handle FAQ panel prefill (sidebar button clicked)
+    faq_prefill = st.session_state.pop("faq_prefill", None)
+
+    # Divider between voice tools and text input
+    st.markdown("""
+    <div style="
+        display:flex; align-items:center; gap:0.75rem;
+        padding:0.5rem 0.5rem 0.4rem;
+    ">
+        <div style="flex:1; height:1px; background:rgba(255,255,255,0.05);"></div>
+        <span style="font-size:0.7rem; color:#4a5a7a; font-weight:600; letter-spacing:0.05em;">MESSAGE</span>
+        <div style="flex:1; height:1px; background:rgba(255,255,255,0.05);"></div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Platform-aware placeholder
+    platform_icon = "📧" if st.session_state.current_platform == "email" else "💬"
+    placeholder = f"{platform_icon}  Ask Jaya anything about your policy..."
+
     with st.form(key="chat_form", clear_on_submit=True):
-        col1, col2 = st.columns([8, 1])
+        col1, col2 = st.columns([9, 1])
         with col1:
-            placeholder = "Type your message or use voice input..." + (
-                " (will email relevant team)" if st.session_state.current_platform == "email" 
-                else " (will notify Slack channel)"
-            )
-            
             user_input = st.text_input(
-                "",
+                "Message",
                 placeholder=placeholder,
+                value=faq_prefill or "",
                 key="input",
                 label_visibility="collapsed"
             )
         with col2:
-            submitted = st.form_submit_button("➤", width='stretch', type="primary")
-    
+            submitted = st.form_submit_button(
+                "↑",
+                type="primary",
+                use_container_width=True,
+            )
+
     if submitted and user_input.strip():
         now_str = datetime.now().strftime("%I:%M %p")
         
@@ -2553,34 +2615,89 @@ def main():
                 platform=st.session_state.current_platform
             )
         
+        # ── Calculator intent: auto-open widget for payout/claim amount questions ──
+        if detect_calculator_intent(user_input):
+            st.session_state.show_calculator = True
+
         # ── Janashakthi: Policy ID Lookup (intercept before Gemini) ──
         policy_intercepted = False
         if POLICY_LOOKUP_AVAILABLE:
             detected_pid = extract_policy_id(user_input)
-            if detected_pid:
+
+            # ── Case A: User asks to check policy but provides NO policy ID ──
+            _policy_check_phrases = [
+                'check my policy', 'policy status', 'my policy number',
+                'policy details', 'check policy', 'view my policy',
+                'my policy status', 'policy info', 'my plan status',
+                'show my policy', 'look up my policy', 'policy lookup',
+            ]
+            _wants_policy_check = any(p in user_input.lower() for p in _policy_check_phrases)
+
+            if _wants_policy_check and not detected_pid:
+                ask_msg = (
+                    "Sure! I can look up your policy details right away. 😊\n\n"
+                    "Please share your **policy number** — it should be on your policy document "
+                    "or premium receipt (e.g., *LF123456*) and I'll pull up the full details for you instantly!"
+                )
+                st.session_state.chat_history.append({
+                    "role": "agent",
+                    "message": ask_msg,
+                    "timestamp": now_str
+                })
+                if supabase_service.use_supabase:
+                    supabase_service.save_chat_message(
+                        role="agent", message=ask_msg,
+                        platform=st.session_state.current_platform
+                    )
+                policy_intercepted = True
+
+            # ── Case B: Policy ID detected in message ──
+            elif detected_pid:
                 supabase_client = getattr(supabase_service, 'client', None)
                 policy_info = check_policy_status(detected_pid, supabase_client)
                 if policy_info:
                     card_html = format_policy_card(detected_pid, policy_info)
+
+                    # Context-aware follow-up hint based on status
+                    status = policy_info.get('status', '')
+                    followup_hint = {
+                        'Lapsed': "💡 *This policy is lapsed. I can guide you on reinstatement options.*",
+                        'Matured': "🎉 *This policy has matured! I can connect you with our team for the payout process.*",
+                        'Active': "✅ *Your policy is active and in good standing.*",
+                    }.get(status, "")
+
                     lookup_msg = (
                         f"I found your policy details! Here's the current status for **{detected_pid}**:\n\n"
                         f"{card_html}\n\n"
+                        f"{followup_hint}\n\n"
                         f"Is there anything specific about this policy I can help you with? "
-                        f"I can connect you with our team for claims, premium queries, or any other assistance. 😊"
+                        f"I can answer questions about your plan, connect you with our team for claims, "
+                        f"premium queries, or any other assistance. 😊"
                     )
+                    # ── Store policy context for follow-up questions ──
+                    st.session_state.last_policy_shown = {
+                        "policy_id": detected_pid,
+                        "policy_info": policy_info
+                    }
                     st.session_state.chat_history.append({
                         "role": "agent",
                         "message": lookup_msg,
                         "timestamp": now_str
                     })
+                    if supabase_service.use_supabase:
+                        supabase_service.save_chat_message(
+                            role="agent", message=lookup_msg,
+                            platform=st.session_state.current_platform
+                        )
                     policy_intercepted = True
                 else:
                     # Policy number format detected but not found
                     not_found_msg = (
                         f"I couldn't find a policy with the number **{detected_pid}** in our system. "
-                        f"This could be due to a typo or the policy may not be registered under this number. "
-                        f"Please verify the number on your policy document, or let me connect you with our "
-                        f"**Policy Helpdesk** team who can look it up directly. 😊"
+                        f"This could be due to a typo or the policy may not be in our demo database. "
+                        f"Please double-check the number on your policy document, or let me connect you with our "
+                        f"**Policy Helpdesk** team who can look it up directly. 😊\n\n"
+                        f"*(Demo policies: LF123456, LF789012, LF345678, LF901234, LF111111, LF222222)*"
                     )
                     st.session_state.chat_history.append({
                         "role": "agent",
@@ -2797,6 +2914,9 @@ def main():
         
         # Render user contact info
         render_user_info()
+        
+        # Render FAQ quick-access panel (Feature 2)
+        render_faq_panel()
         
         # Render active issues
         render_active_issues()

@@ -104,16 +104,34 @@ git clone https://github.com/your-username/AI-agent.git
 cd "AI agent"
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create & Activate a Virtual Environment
+
 ```bash
-python -m venv .venv
-
-# Windows
-.venv\Scripts\activate
-
-# macOS/Linux
-source .venv/bin/activate
+# Create the virtual environment
+python -m venv venv
 ```
+
+**Activate it:**
+
+```powershell
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+```
+
+```bash
+# Windows (Command Prompt)
+venv\Scripts\activate.bat
+
+# macOS / Linux
+source venv/bin/activate
+```
+
+> ✅ You'll see `(venv)` at the start of your terminal prompt when it's active.
+> 
+> ⚠️ **Windows PowerShell tip:** If you get an execution policy error, run:
+> ```powershell
+> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+> ```
 
 ### 3. Install Dependencies
 ```bash
@@ -203,11 +221,43 @@ CREATE TABLE policies (
 ```
 
 ### 6. Run the Application
+
+Make sure your virtual environment is active (you should see `(venv)` in the terminal), then run:
+
+```powershell
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+streamlit run main/app34_slack_and_email_with_voice.py
+```
+
 ```bash
-python -m streamlit run main/app34_slack_and_email_with_voice.py
+# macOS / Linux
+source venv/bin/activate
+streamlit run main/app34_slack_and_email_with_voice.py
 ```
 
 Open your browser at: **http://localhost:8501**
+
+> 🌐 Also accessible on your local network at: **http://\<your-ip\>:8501**
+
+---
+
+### ⚡ Quick Start (returning users)
+
+Once the project is already set up, just run these 3 commands:
+
+```powershell
+# 1. Go to project folder
+cd "path\to\AI-agent"
+
+# 2. Activate venv
+.\venv\Scripts\Activate.ps1
+
+# 3. Run the app
+streamlit run main/app34_slack_and_email_with_voice.py
+```
+
+> 🛑 To stop the app, press **Ctrl + C** in the terminal.
 
 ---
 
