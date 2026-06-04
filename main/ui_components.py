@@ -1,7 +1,4 @@
-"""
-UI Components Module
-Handles all frontend/UI rendering for the Shakthi — Janashakthi Life Insurance Assistant.
-"""
+
 
 import os
 import streamlit as st
@@ -14,265 +11,827 @@ except ImportError:
     _CALCULATOR_AVAILABLE = False
 
 # ────────────────────────────────────────────────
-# CSS Styling
+# CSS — Vault Design System
 # ────────────────────────────────────────────────
+_VAULT_CSS = """
+/* ── Google Fonts ─────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+/* ── Design Tokens ────────────────────────────── */
+:root {
+  --bg-base:      #0A0F1E;
+  --bg-card:      #111827;
+  --bg-elevated:  #1A2235;
+  --bg-input:     #0F1729;
+  --border:       #1E293B;
+  --border-focus: #D4AF6A;
+
+  --gold:         #D4AF6A;
+  --gold-dim:     rgba(212,175,106,0.15);
+  --gold-glow:    rgba(212,175,106,0.08);
+  --blue:         #4F8EF7;
+  --blue-dim:     rgba(79,142,247,0.12);
+  --green:        #34D399;
+  --red:          #F87171;
+  --amber:        #FBBF24;
+
+  --text-primary:   #E2E8F0;
+  --text-secondary: #94A3B8;
+  --text-muted:     #475569;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4), 0 1px 4px rgba(0,0,0,0.3);
+  --shadow-gold: 0 0 24px rgba(212,175,106,0.12);
+
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body:    'DM Sans', -apple-system, sans-serif;
+
+  --transition: 200ms cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ── Global Reset ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, .stApp {
+  background-color: var(--bg-base) !important;
+  font-family: var(--font-body) !important;
+  color: var(--text-primary) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide Streamlit chrome */
+#MainMenu, footer, header { visibility: hidden; }
+.block-container { padding-top: 1rem !important; max-width: 900px !important; }
+
+/* ── Keyframes ────────────────────────────────── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes typingDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40%           { transform: translateY(-5px); opacity: 1; }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(212,175,106,0.35); }
+  70%  { box-shadow: 0 0 0 8px rgba(212,175,106,0); }
+  100% { box-shadow: 0 0 0 0 rgba(212,175,106,0); }
+}
+
+/* ── Header ───────────────────────────────────── */
+.vault-header {
+  background: linear-gradient(135deg, #0D1628 0%, #111827 60%, #0A1020 100%);
+  border: 1px solid var(--border);
+  border-bottom: 1px solid rgba(212,175,106,0.2);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.75rem;
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+  animation: fadeSlideUp 0.4s ease both;
+}
+.vault-header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.vault-header-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--text-primary);
+  margin: 0 0 0.4rem;
+  letter-spacing: -0.01em;
+}
+.vault-header-title span { color: var(--gold); }
+.vault-header-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.vault-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.badge-slack  { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(79,142,247,0.25); }
+.badge-email  { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(212,175,106,0.25); }
+.badge-status { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+
+/* ── Agent Status Card ────────────────────────── */
+.vault-agent-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.2rem;
+  margin-bottom: 0.75rem;
+  animation: fadeSlideUp 0.4s 0.1s ease both;
+}
+.vault-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold);
+  flex-shrink: 0;
+  animation: pulse-ring 2.5s ease-out infinite;
+}
+.vault-agent-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 0.2rem;
+}
+.vault-agent-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.online-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse-ring 2s ease-out infinite;
+}
+.issue-chip {
+  background: var(--gold-dim);
+  color: var(--gold);
+  border: 1px solid rgba(212,175,106,0.2);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+/* ── Chat Container ───────────────────────────── */
+.vault-chat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+/* ── Message Bubbles ──────────────────────────── */
+.vault-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+  animation: fadeSlideUp 0.3s ease both;
+}
+.vault-msg.agent { align-self: flex-start; }
+.vault-msg.user  { align-self: flex-end; }
+.vault-msg.system { align-self: center; max-width: 90%; }
+
+/* Row with avatar */
+.vault-msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+.vault-msg.user .vault-msg-row { flex-direction: row-reverse; }
+
+/* Mini avatars in chat */
+.vault-mini-av {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+.vault-mini-av.agent-av {
+  background: linear-gradient(135deg, #0B2060, #1a3a8f);
+  border: 1px solid rgba(212,175,106,0.4);
+  color: var(--gold);
+}
+.vault-mini-av.user-av {
+  background: linear-gradient(135deg, #1E293B, #334155);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text-secondary);
+}
+
+/* Bubble surfaces */
+.vault-bubble {
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: 0.855rem;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.agent-bubble {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: var(--radius-sm);
+  color: var(--text-primary);
+}
+.user-bubble {
+  background: linear-gradient(135deg, #0F2460, #162E78);
+  border: 1px solid rgba(79,142,247,0.2);
+  border-bottom-right-radius: var(--radius-sm);
+  color: #E8EFFF;
+}
+.system-bubble {
+  background: rgba(212,175,106,0.06);
+  border: 1px solid rgba(212,175,106,0.15);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 0.5rem 1rem;
+}
+
+/* Sender label */
+.vault-sender-label {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 0.22rem;
+  padding-left: 0.2rem;
+}
+.vault-msg.agent .vault-sender-label { color: var(--gold); }
+.vault-msg.user  .vault-sender-label { color: var(--blue); text-align: right; padding-right: 0.2rem; }
+
+/* Timestamp */
+.vault-ts {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+  padding: 0 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.vault-msg.user .vault-ts { justify-content: flex-end; }
+.vault-tick { color: var(--blue); font-size: 0.7rem; }
+.vault-dot  { color: var(--gold); font-size: 0.55rem; }
+
+/* Typing indicator */
+.vault-typing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.65rem 1rem;
+}
+.vault-typing span {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0.4;
+}
+.vault-typing span:nth-child(1) { animation: typingDot 1.2s 0.0s ease-in-out infinite; }
+.vault-typing span:nth-child(2) { animation: typingDot 1.2s 0.2s ease-in-out infinite; }
+.vault-typing span:nth-child(3) { animation: typingDot 1.2s 0.4s ease-in-out infinite; }
+
+/* ── Sidebar ──────────────────────────────────── */
+section[data-testid="stSidebar"] {
+  background: var(--bg-card) !important;
+  border-right: 1px solid var(--border) !important;
+}
+section[data-testid="stSidebar"] .block-container {
+  padding: 1.25rem 1rem !important;
+  max-width: 100% !important;
+}
+
+/* Sidebar section divider */
+.vault-sidebar-section {
+  margin: 0.5rem 0;
+}
+.vault-section-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0.15rem 0;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Sidebar buttons */
+div[data-testid="stButton"] > button {
+  font-family: var(--font-body) !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+  border-radius: var(--radius-sm) !important;
+  transition: all var(--transition) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--bg-elevated) !important;
+  color: var(--text-secondary) !important;
+}
+div[data-testid="stButton"] > button:hover {
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+  background: var(--gold-glow) !important;
+}
+div[data-testid="stButton"] > button[kind="primary"] {
+  background: linear-gradient(135deg, #0F2460, #162E78) !important;
+  border-color: rgba(79,142,247,0.4) !important;
+  color: #C8D8FF !important;
+}
+div[data-testid="stButton"] > button:disabled {
+  background: var(--gold-dim) !important;
+  border-color: rgba(212,175,106,0.3) !important;
+  color: var(--gold) !important;
+  opacity: 1 !important;
+}
+
+/* Inputs */
+div[data-testid="stTextInput"] input,
+div[data-testid="stTextArea"] textarea {
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.83rem !important;
+  transition: border-color var(--transition) !important;
+}
+div[data-testid="stTextInput"] input:focus,
+div[data-testid="stTextArea"] textarea:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px var(--gold-dim) !important;
+}
+
+/* Chat input bar */
+div[data-testid="stChatInput"] {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+}
+div[data-testid="stChatInput"]:focus-within {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px var(--gold-dim) !important;
+}
+div[data-testid="stChatInput"] textarea {
+  font-family: var(--font-body) !important;
+  font-size: 0.88rem !important;
+  color: var(--text-primary) !important;
+}
+
+/* Metrics */
+div[data-testid="stMetric"] {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+}
+div[data-testid="stMetric"] label { color: var(--text-muted) !important; font-size: 0.7rem !important; }
+div[data-testid="stMetric"] div[data-testid="stMetricValue"] { color: var(--gold) !important; font-weight: 700 !important; }
+
+/* Expanders */
+div[data-testid="stExpander"] {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+}
+div[data-testid="stExpander"] summary { color: var(--text-secondary) !important; font-size: 0.8rem !important; }
+
+/* Info/success/warning/error banners */
+div[data-testid="stAlert"] {
+  border-radius: var(--radius-sm) !important;
+  font-size: 0.8rem !important;
+}
+
+/* Divider */
+hr { border-color: var(--border) !important; margin: 0.75rem 0 !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ── FAQ buttons ──────────────────────────────── */
+.vault-faq-btn button {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  font-size: 0.77rem !important;
+  padding: 0.45rem 0.75rem !important;
+}
+.vault-faq-btn button:hover {
+  padding-left: 1rem !important;
+}
+
+/* ── Info pills ────────────────────────────────── */
+.vault-info-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  width: 100%;
+  margin-bottom: 0.4rem;
+}
+.vault-info-pill strong { color: var(--text-primary); margin-left: auto; }
+
+/* ── Calculator tip banner ─────────────────────── */
+.vault-calc-tip {
+  background: linear-gradient(135deg, rgba(212,175,106,0.08), rgba(212,175,106,0.03));
+  border: 1px solid rgba(212,175,106,0.25);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.vault-calc-tip strong { color: var(--gold); }
+
+/* ── RAG Inspector ─────────────────────────────── */
+.rag-chunk-card {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.rag-score-bar {
+  height: 3px;
+  border-radius: 2px;
+  margin: 0.35rem 0;
+  transition: width 0.4s ease;
+}
+
+/* ── Platform tabs ─────────────────────────────── */
+.vault-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+/* ── Fix FAQ button spacing ────────────────────────────── */
+.vault-faq-btn {
+    margin: 0;
+    padding: 0;
+}
+.vault-faq-btn div[data-testid="stButton"] {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.vault-faq-btn div[data-testid="stButton"] > button,
+.vault-faq-btn button {
+    margin: 0 0 2px 0 !important;
+    padding: 0.35rem 0.75rem !important;
+}
+
+/* ── Responsive ────────────────────────────────── */
+@media (max-width: 768px) {
+  .vault-msg { max-width: 90%; }
+  .vault-header-title { font-size: 1.1rem; }
+  .block-container { padding: 0.5rem !important; }
+}
+"""
+
+
 def load_custom_css():
-    """Load custom CSS from external file (resolved relative to this module)."""
-    # Use __file__ so the path is always correct regardless of CWD
+    """Inject the Vault design system CSS."""
+    # Prefer external file; fall back to embedded styles
     _dir = os.path.dirname(os.path.abspath(__file__))
     css_file = os.path.join(_dir, "styles.css")
-
-    # Fallback: also check project root (one level up)
     if not os.path.exists(css_file):
         css_file = os.path.join(os.path.dirname(_dir), "styles.css")
 
     if os.path.exists(css_file):
         with open(css_file, 'r', encoding='utf-8') as f:
-            st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
+            external = f.read()
+        st.markdown(f'<style>{_VAULT_CSS}\n{external}</style>', unsafe_allow_html=True)
     else:
-        st.warning("⚠️ styles.css file not found. Using default styling.")
+        st.markdown(f'<style>{_VAULT_CSS}</style>', unsafe_allow_html=True)
+
+
+# ────────────────────────────────────────────────
+# SVG Icons (inline, no emoji dependency)
+# ────────────────────────────────────────────────
+def _icon(name: str, size: int = 14, color: str = "currentColor") -> str:
+    """Return an inline SVG icon string."""
+    icons = {
+        "shield":    '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2l7 4v5c0 5-7 9-7 9S5 16 5 11V6l7-4z"/>',
+        "email":     '<path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M3 8h18v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>',
+        "slack":     '<rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M12 9v6"/>',
+        "refresh":   '<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0115.3-3M20 14a8 8 0 01-15.3 3"/>',
+        "save":      '<path stroke-linecap="round" stroke-linejoin="round" d="M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V7l-4-4zM15 3v4H9V3M12 12a3 3 0 100 6 3 3 0 000-6z"/>',
+        "user":      '<path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 7a4 4 0 100 8 4 4 0 000-8z"/>',
+        "bolt":      '<path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+        "chart":     '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16l4-4 4 4 4-6"/>',
+        "layers":    '<polygon stroke-linecap="round" stroke-linejoin="round" points="12 2 22 8.5 12 15 2 8.5"/><polyline stroke-linecap="round" stroke-linejoin="round" points="2 15 12 21.5 22 15"/><polyline stroke-linecap="round" stroke-linejoin="round" points="2 11.5 12 18 22 11.5"/>',
+        "check":     '<polyline stroke-linecap="round" stroke-linejoin="round" points="20 6 9 17 4 12"/>',
+        "warning":   '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 4l-8.6 15A2 2 0 003.5 22h17a2 2 0 001.8-3L13.7 4a2 2 0 00-3.4 0z"/>',
+        "team":      '<path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>',
+        "test":      '<path stroke-linecap="round" stroke-linejoin="round" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>',
+        "db":        '<ellipse cx="12" cy="5" rx="9" ry="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>',
+        "mic":       '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2a3 3 0 013 3v7a3 3 0 01-6 0V5a3 3 0 013-3zM5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6"/>',
+        "search":    '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        "tag":       '<path stroke-linecap="round" stroke-linejoin="round" d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82zM7 7h.01"/>',
+        "book":      '<path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 004 17V4.5A2.5 2.5 0 016.5 2H20v18H6.5"/>',
+        "edit":      '<path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+        "question":  '<circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/>',
+        "bot": '<rect x="4" y="7" width="16" height="12" rx="3"/>'
+       '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4"/>'
+       '<path stroke-linecap="round" stroke-linejoin="round" d="M8 13h.01M16 13h.01"/>'
+       '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6"/>',
+    }
+    path = icons.get(name, icons["question"])
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" '
+        f'style="display:inline-block;vertical-align:middle;flex-shrink:0;">{path}</svg>'
+    )
 
 
 # ────────────────────────────────────────────────
 # Header Components
 # ────────────────────────────────────────────────
 def render_header():
-    """Render the main header with platform info."""
-    platform = st.session_state.current_platform
+    """Render the main header — Vault design."""
+    platform      = st.session_state.current_platform
     platform_name = "Slack" if platform == "slack" else "Email"
-    platform_badge = "slack-badge" if platform == "slack" else "email-badge"
-    header_class = "header-container" if platform == "slack" else "header-container email-header"
-    
+    badge_class   = "badge-slack" if platform == "slack" else "badge-email"
+    plat_icon     = _icon("slack" if platform == "slack" else "email", 11)
+    issue_count   = len(st.session_state.active_issues)
+    state_val     = st.session_state.current_state.title()
+
     st.markdown(f"""
-    <div class="{header_class}">
-        <h1 class="header-title">🏛️ Shakthi — Janashakthi Life Insurance Assistant</h1>
-        <p class="header-subtitle">
-            Platform: <span class="platform-badge {platform_badge}">{platform_name}</span> | 
-            Session: {st.session_state.session_id} | 
-            Active Issues: {len(st.session_state.active_issues)} | 
-            Status: <span class="status-badge">{st.session_state.current_state.title()}</span>
-        </p>
+    <div class="vault-header">
+      <div class="vault-header-title">
+        {_icon("shield", 18, "#D4AF6A")}&nbsp;&nbsp;Shakthi &mdash; <span>Janashakthi</span> Insurance Assistant
+      </div>
+      <div class="vault-header-meta">
+        <span class="vault-badge {badge_class}">{plat_icon}&nbsp;{platform_name}</span>
+        <span>Session&nbsp;<code style="color:var(--text-secondary);font-size:0.68rem;">{st.session_state.session_id[:8]}…</code></span>
+        <span>{_icon("tag", 11, "var(--text-muted)")}&nbsp;{issue_count} active issue{"s" if issue_count != 1 else ""}</span>
+        <span class="vault-badge badge-status">{_icon("check", 10)}&nbsp;{state_val}</span>
+      </div>
     </div>
     """, unsafe_allow_html=True)
 
 
 def render_agent_status():
-    """Render agent status indicator — modern glassmorphism card."""
+    """Render agent status card."""
     platform = st.session_state.current_platform
-    agent_class = "agent-status-container" if platform == "slack" else "agent-status-container email-agent-status"
-    avatar_class = "agent-avatar" if platform == "slack" else "agent-avatar email-avatar"
 
-    # Contact status pill — build outside f-string to avoid nested brace issues
     if platform == 'email':
-        if st.session_state.user_email:
-            contact_status = "<span style='color:#00d9a6'>&#10003; Email set</span>"
-        else:
-            contact_status = "<span style='color:#C8A84B'>&#9679; Email needed</span>"
-    else:
-        if st.session_state.user_slack_id:
-            contact_status = "<span style='color:#00d9a6'>&#10003; Slack ID set</span>"
-        else:
-            contact_status = "<span style='color:#C8A84B'>&#9679; Slack ID needed</span>"
-
-    # Issue count badge — build fully outside f-string
-    issue_count = len(st.session_state.active_issues)
-    if issue_count > 0:
-        label = "issue" if issue_count == 1 else "issues"
-        issue_sep = (
-            f"&nbsp;&bull;&nbsp;"
-            f"<span style='background:rgba(200,168,75,0.15);color:#C8A84B;"
-            f"padding:0.08rem 0.5rem;border-radius:999px;"
-            f"font-size:0.68rem;font-weight:700;"
-            f"border:1px solid rgba(200,168,75,0.3);'>"
-            f"{issue_count} {label}</span>"
+        contact_html = (
+            f'<span style="color:var(--green);">{_icon("check",10,"var(--green)")}&nbsp;Email set</span>'
+            if st.session_state.user_email else
+            f'<span style="color:var(--amber);">{_icon("warning",10,"var(--amber)")}&nbsp;Email needed</span>'
         )
     else:
-        issue_sep = ""
+        contact_html = (
+            f'<span style="color:var(--green);">{_icon("check",10,"var(--green)")}&nbsp;Slack ID set</span>'
+            if st.session_state.user_slack_id else
+            f'<span style="color:var(--amber);">{_icon("warning",10,"var(--amber)")}&nbsp;Slack ID needed</span>'
+        )
 
-    html_content = f"""<div class="{agent_class}">
-    <div class="{avatar_class}">S</div>
-    <div class="agent-info">
-        <h3>Shakthi &mdash; Janashakthi Insurance Assistant</h3>
-        <p class="agent-status"><span style="color:#00d9a6;font-weight:600;">&#11044; Online</span>&nbsp;&bull;&nbsp;{contact_status}{issue_sep}</p>
+    issue_count = len(st.session_state.active_issues)
+    issue_html = (
+        f'&nbsp;&bull;&nbsp;<span class="issue-chip">{issue_count} issue{"s" if issue_count != 1 else ""}</span>'
+        if issue_count > 0 else ""
+    )
+
+    st.markdown(f"""
+    <div class="vault-agent-card">
+        <div class="vault-avatar">
+        🤖
+        </div>
+      <div>
+        <div class="vault-agent-name">Shakthi &mdash; Insurance Assistant</div>
+        <div class="vault-agent-sub">
+          <span class="online-dot"></span>
+          <span style="color:var(--green);font-weight:600;">Online</span>
+          &nbsp;&bull;&nbsp;
+          {contact_html}
+          {issue_html}
+        </div>
     </div>
-</div>"""
-    st.markdown(html_content, unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 
 # ────────────────────────────────────────────────
 # Message Rendering
 # ────────────────────────────────────────────────
-def render_message(role, message, timestamp):
-    """Render a chat message bubble — modern glassmorphism style."""
+def render_message(role: str, message: str, timestamp: str):
+    """Render a chat message — Vault bubble layout."""
+
     if role == "system":
         st.markdown(f"""
-        <div class="message-bubble system-message">
-            <div class="message-content system-bubble">
-                {message}
-            </div>
-            <div class="message-time">{timestamp}</div>
+        <div class="vault-msg system" style="margin:0.25rem auto;">
+          <div class="vault-bubble system-bubble">{message}</div>
+          <div class="vault-ts" style="justify-content:center;margin-top:0.2rem;">{timestamp}</div>
         </div>
         """, unsafe_allow_html=True)
 
     elif role == "agent":
         st.markdown(f"""
-        <div class="message-bubble agent-message">
-            <div style="display:flex;align-items:flex-end;gap:0.5rem;">
-                <div style="
-                    width:30px;height:30px;border-radius:50%;
-                    background:linear-gradient(135deg,#003B8E,#C8A84B);
-                    display:flex;align-items:center;justify-content:center;
-                    font-size:0.75rem;font-weight:800;color:#fff;
-                    flex-shrink:0;margin-bottom:0.3rem;
-                    box-shadow:0 2px 8px rgba(200,168,75,0.35);
-                ">S</div>
-                <div style="flex:1;">
-                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;">SHAKTHI</div>
-                    <div class="message-content agent-bubble">{message}</div>
-                </div>
+        <div class="vault-msg agent">
+          <div class="vault-sender-label">Shakthi</div>
+          <div class="vault-msg-row">
+            <div class="vault-mini-av agent-av">
+                {_icon("bot", 18, "#D4AF6A")}
             </div>
-            <div class="message-time" style="padding-left:2.4rem;">
-                <span style="color:#2d6ef5;font-size:0.62rem;">&#9679;</span> {timestamp}
-            </div>
+            <div class="vault-bubble agent-bubble">{message}</div>
+          </div>
+          <div class="vault-ts">
+            <span class="vault-dot">&#9679;</span>
+            {timestamp}
+          </div>
         </div>
         """, unsafe_allow_html=True)
 
-    else:
-        bubble_class = "user-bubble" if st.session_state.current_platform == "slack" else "user-bubble email-user-bubble"
+    else:  # user
         st.markdown(f"""
-        <div class="message-bubble user-message">
-            <div style="display:flex;align-items:flex-end;gap:0.5rem;justify-content:flex-end;">
-                <div style="flex:1;">
-                    <div style="font-size:0.68rem;color:#4a5a7a;margin-bottom:0.22rem;font-weight:600;letter-spacing:0.03em;text-align:right;">YOU</div>
-                    <div class="message-content {bubble_class}">{message}</div>
-                </div>
-                <div style="
-                    width:30px;height:30px;border-radius:50%;
-                    background:linear-gradient(135deg,#6b7280,#374151);
-                    display:flex;align-items:center;justify-content:center;
-                    font-size:0.75rem;font-weight:800;color:#fff;
-                    flex-shrink:0;margin-bottom:0.3rem;
-                    box-shadow:0 2px 8px rgba(0,0,0,0.3);
-                ">U</div>
+        <div class="vault-msg user">
+          <div class="vault-sender-label">You</div>
+          <div class="vault-msg-row">
+            <div class="vault-mini-av user-av">
+                {_icon("user", 18, "#CBD5E1")}
             </div>
-            <div class="message-time" style="padding-right:2.4rem;justify-content:flex-end;">
-                {timestamp} <span style="color:#C8A84B;font-size:0.62rem;">&#10003;&#10003;</span>
-            </div>
+                        <div class="vault-bubble user-bubble">{message}</div>
+
+          </div>
+          <div class="vault-ts">
+            {timestamp}
+            <span class="vault-tick">&#10003;&#10003;</span>
+          </div>
         </div>
         """, unsafe_allow_html=True)
+
+
+def render_typing_indicator():
+    """Render an animated typing indicator for the agent."""
+    st.markdown("""
+    <div class="vault-msg agent">
+      <div class="vault-msg-row">
+        <div class="vault-mini-av agent-av">S</div>
+        <div class="vault-bubble agent-bubble" style="padding:0.55rem 1rem;">
+          <div class="vault-typing">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # ────────────────────────────────────────────────
 # Sidebar Components
 # ────────────────────────────────────────────────
+def _section(label: str, icon_name: str = "bolt"):
+    """Render a sidebar section label."""
+    st.markdown(f"""
+    <div class="vault-section-label">
+      {_icon(icon_name, 11, "var(--text-muted)")}&nbsp;&nbsp;{label}
+    </div>
+    """, unsafe_allow_html=True)
+
+
 def render_platform_selector(switch_platform_callback):
-    """Render platform selection tabs."""
-    st.markdown("## 🎯 Platform Selection")
-    st.markdown('<div class="sidebar-tabs">', unsafe_allow_html=True)
-    
+    """Render platform selection — compact tab buttons."""
+    _section("Platform", "layers")
     col1, col2 = st.columns(2)
     with col1:
         if st.button(
-            "📧 Email",
+            f"Email",
             key="email_btn",
             disabled=(st.session_state.current_platform == "email"),
-            use_container_width=True
+            use_container_width=True,
         ):
             switch_platform_callback("email")
-    
     with col2:
         if st.button(
-            "💬 Slack",
+            f"Slack",
             key="slack_btn",
             disabled=(st.session_state.current_platform == "slack"),
-            use_container_width=True
+            use_container_width=True,
         ):
             switch_platform_callback("slack")
-    
-    st.markdown('</div>', unsafe_allow_html=True)
 
 
 def render_instructions_management(instructions_service):
     """Render instructions management section."""
     st.divider()
-    st.subheader("📖 Instructions Management")
-    
-    # Show current instructions source
+    _section("Instructions", "book")
+
     import os as os_module
-    if os_module.path.exists("instructions.txt"):
-        source_info = "✅ Local File (instructions.txt)"
-    else:
-        source_info = "📄 Default Instructions"
-    
+    source_label = "Local File (instructions.txt)" if os_module.path.exists("instructions.txt") else "Default Instructions"
+
     st.markdown(f"""
-    <div style="background: #f8f9fa; padding: 0.8rem; border-radius: 10px; border-left: 4px solid #4285f4; margin: 0.5rem 0;">
-        <strong>Current Source:</strong> {source_info}<br>
-        <small>Platform: <strong>{st.session_state.current_platform.title()}</strong></small>
+    <div class="vault-info-pill">
+      {_icon("layers", 12, "var(--gold)")}
+      Source
+      <strong>{source_label}</strong>
+    </div>
+    <div class="vault-info-pill">
+      {_icon("tag", 12, "var(--blue)")}
+      Platform
+      <strong>{st.session_state.current_platform.title()}</strong>
     </div>
     """, unsafe_allow_html=True)
-    
-    # Instruction controls
-    col1, col2 = st.columns(2)
-    # with col1:
-    #     if st.button("📖 View Instructions", use_container_width=True):
-    #         instructions = instructions_service.fetch_instructions()
-    #         summary = instructions_service.get_instruction_summary()
-    #         st.info(f"**Instruction Preview:**\n\n{summary}")
-    
-    with col1:
-        if st.button("🔄 Refresh RAG", use_container_width=True):
-            if st.session_state.rag_system:
-                st.session_state.rag_system.refresh_knowledge_base(st.session_state.current_platform)
-                st.success("✅ RAG knowledge base refreshed!")
-    
-    # Edit Instructions Section
+
+    if st.button(f"Refresh RAG", use_container_width=True):
+        if st.session_state.rag_system:
+            st.session_state.rag_system.refresh_knowledge_base(st.session_state.current_platform)
+            st.success("Knowledge base refreshed.")
+
     st.divider()
-    st.subheader("✏️ Edit Instructions")
-    
-    # Load current instructions for editing
+    _section("Edit Instructions", "edit")
+
     current_instructions = instructions_service.fetch_instructions()
-    
-    with st.expander("Edit Instructions (click to expand)"):
-        edited_instructions = st.text_area(
-            "Instructions Content:",
+    with st.expander("Edit instructions"):
+        edited = st.text_area(
+            "Content",
             value=current_instructions,
             height=300,
-            key="instructions_editor"
+            key="instructions_editor",
+            label_visibility="collapsed",
         )
-        
-        if st.button("💾 Save Instructions", type="primary"):
-            if instructions_service.update_local_instructions(edited_instructions):
-                st.success("✅ Instructions updated successfully!")
+        if st.button("Save Instructions", type="primary"):
+            if instructions_service.update_local_instructions(edited):
+                st.success("Instructions saved.")
                 st.session_state.rag_initialized = False
                 st.rerun()
 
 
 def render_session_info(supabase_service):
-    """Render session information section."""
+    """Render session information."""
     st.divider()
-    st.subheader("📋 Session Info")
-    st.info(f"**Platform:** {st.session_state.current_platform.title()}")
-    st.info(f"**Session ID:** `{st.session_state.session_id}`")
-    
-    # Database status
+    _section("Session", "db")
+
+    db_color  = "var(--green)" if supabase_service.use_supabase else "var(--amber)"
+    db_icon   = "check" if supabase_service.use_supabase else "warning"
+    db_label  = "Connected" if supabase_service.use_supabase else "Not connected"
+
+    st.markdown(f"""
+    <div class="vault-info-pill">
+      {_icon("tag", 12, "var(--text-muted)")}
+      Platform
+      <strong>{st.session_state.current_platform.title()}</strong>
+    </div>
+    <div class="vault-info-pill">
+      {_icon("db", 12, db_color)}
+      Database
+      <strong style="color:{db_color};">{db_label}</strong>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption(f"Session `{st.session_state.session_id}`")
+
     if supabase_service.use_supabase:
-        st.success("✅ Database: Connected")
-    else:
-        st.warning("⚠️ Database: Not connected")
-    
-    # Database Connection Test
-    if supabase_service.use_supabase:
-        if st.button("🔌 Test Database Connection", use_container_width=True):
+        if st.button("Test DB Connection", use_container_width=True):
             if supabase_service.test_connection():
-                st.success("✅ Database connection successful!")
+                st.success("Connection successful.")
 
 
 def render_session_management(reset_session_callback):
     """Render session management controls."""
     st.divider()
-    st.subheader("🔄 Session Management")
-    
-    if st.button("🔄 Start New Session", use_container_width=True, type="secondary"):
+    _section("Session", "refresh")
+    if st.button("Start New Session", use_container_width=True, type="secondary"):
         reset_session_callback()
         st.rerun()
 
@@ -280,204 +839,236 @@ def render_session_management(reset_session_callback):
 def render_user_info():
     """Render user contact information section."""
     st.divider()
-    st.subheader("👤 Your Contact Info")
-    
+    _section("Contact Info", "user")
+
     if st.session_state.current_platform == 'email':
         current_email = st.session_state.user_email or ""
         
         with st.form(key="email_form", clear_on_submit=False):
             user_email_input = st.text_input(
-                "Your Email Address",
+                "Email address",
                 value=current_email,
-                placeholder="your.email@example.com",
-                help="Required for receiving updates"
+                placeholder="your.name@example.com",
+                help="Required for receiving updates",
             )
-            
-            if st.form_submit_button("💾 Save Email", use_container_width=True):
+            if st.form_submit_button("📧 Save", use_container_width=True):
                 if user_email_input and '@' in user_email_input:
                     st.session_state.user_email = user_email_input
-                    st.success(f"✅ Email saved: {user_email_input}")
+                    st.success(f"Saved: {user_email_input}")
                     st.rerun()
                 else:
-                    st.error("❌ Please enter a valid email address")
-        
+                    st.error("Enter a valid email address.")
+
         if st.session_state.user_email:
-            st.success(f"📧 Current: {st.session_state.user_email}")
-        else:
-            st.warning("⚠️ No email provided yet")
-    
-    else:  # Slack platform
+            st.markdown(f"""
+            <div class="vault-info-pill">
+              {_icon("email", 12, "var(--green)")}
+              {st.session_state.user_email}
+              <strong style="color:var(--green);margin-left:auto;">Active</strong>
+            </div>
+            """, unsafe_allow_html=True)
+
+    else:
         current_slack_id = st.session_state.user_slack_id or ""
-        
         with st.form(key="slack_id_form", clear_on_submit=False):
             user_slack_id_input = st.text_input(
-                "Your Slack ID",
+                "Slack ID",
                 value=current_slack_id,
                 placeholder="U0ADCS72E82",
-                help="Required for receiving DMs. Format: U followed by alphanumeric"
+                help="Starts with U",
             )
-            
-            if st.form_submit_button("💾 Save Slack ID", use_container_width=True):
+            if st.form_submit_button("Save Slack ID", use_container_width=True):
                 if user_slack_id_input and user_slack_id_input.startswith('U'):
                     st.session_state.user_slack_id = user_slack_id_input
-                    st.success(f"✅ Slack ID saved: {user_slack_id_input}")
+                    st.success(f"Saved: {user_slack_id_input}")
                     st.rerun()
                 else:
-                    st.error("❌ Please enter a valid Slack ID (starts with 'U')")
-        
+                    st.error("Slack ID must start with U.")
+
         if st.session_state.user_slack_id:
-            st.success(f"💬 Current: {st.session_state.user_slack_id}")
-        else:
-            st.warning("⚠️ No Slack ID provided yet")
+            st.markdown(f"""
+            <div class="vault-info-pill">
+              {_icon("slack", 12, "var(--blue)")}
+              {st.session_state.user_slack_id}
+              <strong style="color:var(--green);margin-left:auto;">Active</strong>
+            </div>
+            """, unsafe_allow_html=True)
 
 
 def render_active_issues():
-    """Render active issues section."""
+    """Render active issues panel."""
     platform_issues = {
-        issue_id: issue for issue_id, issue in st.session_state.active_issues.items()
-        if issue['platform'] == st.session_state.current_platform
+        iid: iss for iid, iss in st.session_state.active_issues.items()
+        if iss['platform'] == st.session_state.current_platform
     }
-    
-    if platform_issues:
-        st.divider()
-        st.subheader(f"📌 Active Issues ({len(platform_issues)})")
-        
-        for issue_id, issue in platform_issues.items():
-            status_emoji = {
-                "ongoing": "🔄",
-                "solved": "✅",
-                "not_solved": "⚠️",
-                "acknowledged": "📋"
-            }.get(issue['status'], "🔄")
-            
-            priority_emoji = {
-                1: "🔴",
-                2: "🟡",
-                3: "🟢"
-            }.get(issue.get('priority', 2), "⚪")
-            
-            with st.expander(f"{status_emoji} {priority_emoji} {issue_id} - {issue['team_name']}", expanded=False):
-                st.write(f"**Description:** {issue['description']}")
-                st.write(f"**Status:** {issue['status'].title()}")
-                st.write(f"**Priority:** {issue.get('priority', 2)}")
-                st.write(f"**Created:** {issue['created_at'][:19]}")
-                
-                if issue['team_replies']:
-                    st.write(f"**Team Replies:** {len(issue['team_replies'])}")
-                    for reply in issue['team_replies'][-3:]:
-                        st.caption(f"↳ {reply['message'][:100]}... ({reply['timestamp'][:19]})")
+
+    if not platform_issues:
+        return
+
+    st.divider()
+    _section(f"Active Issues ({len(platform_issues)})", "warning")
+
+    status_colors = {
+        "ongoing":      "var(--blue)",
+        "solved":       "var(--green)",
+        "not_solved":   "var(--red)",
+        "acknowledged": "var(--amber)",
+    }
+    priority_colors = {1: "var(--red)", 2: "var(--amber)", 3: "var(--green)"}
+
+    for issue_id, issue in platform_issues.items():
+        sc = status_colors.get(issue['status'], "var(--text-muted)")
+        pc = priority_colors.get(issue.get('priority', 2), "var(--text-muted)")
+
+        with st.expander(f"{issue_id} — {issue['team_name']}"):
+            st.markdown(f"""
+            <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+              <span class="vault-badge" style="background:rgba(0,0,0,0.3);border:1px solid {sc};color:{sc};">
+                {issue['status'].title()}
+              </span>
+              <span class="vault-badge" style="background:rgba(0,0,0,0.3);border:1px solid {pc};color:{pc};">
+                P{issue.get('priority',2)}
+              </span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
+              {issue['description']}
+            </div>
+            <div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.4rem;">
+              Created: {issue['created_at'][:19]}
+            </div>
+            """, unsafe_allow_html=True)
+
+            if issue['team_replies']:
+                st.caption(f"{len(issue['team_replies'])} reply/replies")
+                for reply in issue['team_replies'][-3:]:
+                    st.caption(f"› {reply['message'][:100]}… ({reply['timestamp'][:19]})")
 
 
 def render_teams_configuration(supabase_service):
     """Render teams configuration section."""
     st.divider()
-    st.subheader("👥 Teams Configuration")
-    
+    _section("Teams", "team")
+
     teams = supabase_service.get_teams_from_supabase(st.session_state.current_platform)
-    
+
     if teams:
-        st.success(f"✅ {len(teams)} team(s) configured for {st.session_state.current_platform}")
-        
+        st.markdown(f"""
+        <div class="vault-info-pill">
+          {_icon("team", 12, "var(--green)")}
+          {len(teams)} team{"s" if len(teams) != 1 else ""} configured
+          <strong style="color:var(--green);">Active</strong>
+        </div>
+        """, unsafe_allow_html=True)
+
         for team in teams:
-            with st.expander(f"👥 {team['team_name']}", expanded=False):
+            with st.expander(f"{team['team_name']}"):
                 if st.session_state.current_platform == 'email':
-                    st.write(f"**Email:** {team.get('email', 'Not configured')}")
+                    st.caption(f"Email: {team.get('email', '—')}")
                 else:
-                    st.write(f"**Slack Channel:** {team.get('slack_channel', 'Not configured')}")
-                    st.write(f"**Webhook:** {'✅ Configured' if team.get('webhook_url') else '❌ Not configured'}")
-                
+                    st.caption(f"Channel: {team.get('slack_channel', '—')}")
+                    wb = "Configured" if team.get('webhook_url') else "Not configured"
+                    st.caption(f"Webhook: {wb}")
                 if team.get('keywords'):
-                    st.write(f"**Keywords:** {', '.join(team['keywords'][:5])}")
+                    st.caption(f"Keywords: {', '.join(team['keywords'][:5])}")
     else:
-        st.warning(f"⚠️ No teams configured for {st.session_state.current_platform}")
+        st.warning(f"No teams configured for {st.session_state.current_platform}.")
 
 
 def render_testing_tools(email_manager, slack_manager):
     """Render testing tools section."""
     st.divider()
-    st.subheader("🧪 Testing Tools")
-    
-    # Test email sending
+    _section("Testing", "test")
+
     if st.session_state.current_platform == 'email':
-        if st.button("📧 Test Email Send", use_container_width=True):
+        if st.button("Send Test Email", use_container_width=True):
             if st.session_state.user_email:
                 success = email_manager.send_email(
                     st.session_state.user_email,
-                    "Test Email from Savi",
-                    "This is a test email to verify the email system is working correctly."
+                    "Test Email from Shakthi",
+                    "This is a test email to verify the email system is working correctly.",
                 )
-                if success:
-                    st.success("✅ Test email sent!")
+                st.success("Test email sent.") if success else st.error("Failed.")
             else:
-                st.warning("⚠️ Please set your email first")
-    
-    # Test Slack connection
+                st.warning("Set your email address first.")
+
     if st.session_state.current_platform == 'slack':
-        if st.button("💬 Test Slack DM", use_container_width=True):
+        if st.button("Send Test Slack DM", use_container_width=True):
             if st.session_state.user_slack_id:
                 success = slack_manager.send_direct_message(
                     st.session_state.user_slack_id,
-                    "🤖 *Test Message from Savi*\n\nThis is a test direct message to verify the Slack integration is working correctly."
+                    "*Test Message from Shakthi*\n\nVerifying Slack integration.",
                 )
-                if success:
-                    st.success("✅ Test DM sent!")
+                st.success("Test DM sent.") if success else st.error("Failed.")
             else:
-                st.warning("⚠️ Please set your Slack ID first")
+                st.warning("Set your Slack ID first.")
 
 
 def render_voice_features():
     """Render voice features section."""
     from voice_handler import SPEECH_RECOGNITION_AVAILABLE, TTS_ENGINE
-    
-    st.divider()
-    st.subheader("🎤 Voice Features")
-    
-    if SPEECH_RECOGNITION_AVAILABLE:
-        st.success("✅ Speech Recognition: Available")
-        if TTS_ENGINE:
-            st.success(f"✅ Text-to-Speech: {TTS_ENGINE}")
-        else:
-            st.warning("⚠️ Text-to-Speech: Not available")
-    else:
-        st.error("❌ Speech Recognition: Not installed")
-        st.info("💡 Install with: `pip install SpeechRecognition pyaudio`")
 
+    st.divider()
+    _section("Voice", "mic")
+
+    if SPEECH_RECOGNITION_AVAILABLE:
+        st.markdown(f"""
+        <div class="vault-info-pill">
+          {_icon("mic", 12, "var(--green)")}
+          Speech Recognition
+          <strong style="color:var(--green);">Available</strong>
+        </div>
+        """, unsafe_allow_html=True)
+        if TTS_ENGINE:
+            st.markdown(f"""
+            <div class="vault-info-pill">
+              {_icon("bolt", 12, "var(--blue)")}
+              TTS Engine
+              <strong style="color:var(--blue);">{TTS_ENGINE}</strong>
+            </div>
+            """, unsafe_allow_html=True)
+    else:
+        st.error("Speech Recognition not installed.")
+        st.caption("Install: `pip install SpeechRecognition pyaudio`")
 
 
 def render_faq_panel():
-    """Render a quick-access FAQ panel in the sidebar.
-    
-    Shows clickable buttons for common insurance questions.
-    When clicked, the question is pre-filled into the chat input
-    via st.session_state so it gets submitted on the next rerun.
-    """
+    """Render quick-access FAQ panel."""
     st.divider()
-    st.subheader("📋 Quick Questions")
-    st.caption("Click a question to ask Shakthi instantly:")
+    _section("Quick Questions", "question")
+    st.caption("Click to ask Shakthi instantly")
 
     faq_items = [
-        ("🏦", "What is an Endowment Plan?"),
-        ("🔍", "Check my policy status"),
-        ("📝", "How do I make a claim?"),
-        ("💰", "What is surrender value?"),
-        ("📅", "How to reinstate a lapsed policy?"),
-        ("🏥", "What documents do I need for a hospital claim?"),
-        ("👶", "Tell me about Children's Plans"),
-        ("💎", "What is a Unit-Linked Plan?"),
+        ("shield",   "What is an Endowment Plan?"),
+        ("search",   "Check my policy status"),
+        ("book",     "How do I make a claim?"),
+        ("chart",    "What is surrender value?"),
+        ("refresh",  "How to reinstate a lapsed policy?"),
+        ("layers",   "Documents needed for a hospital claim?"),
+        ("user",     "Tell me about Children's Plans"),
+        ("bolt",     "What is a Unit-Linked Plan?"),
     ]
 
-    for icon, question in faq_items:
-        btn_key = f"faq_{question[:20].replace(' ', '_')}"
-        if st.button(f"{icon} {question}", key=btn_key, use_container_width=True):
-            st.session_state.faq_prefill = question
-            st.rerun()
-
+    # Show 2 FAQ buttons per row to reduce vertical space
+    for i in range(0, len(faq_items), 2):
+        cols = st.columns(2)
+        for j in range(2):
+            if i + j < len(faq_items):
+                icon_name, question = faq_items[i + j]
+                btn_key = f"faq_{question[:22].replace(' ', '_')}"
+                
+                with cols[j]:
+                    if st.button(
+                        f"{question}", 
+                        key=btn_key, 
+                        use_container_width=True
+                    ):
+                        st.session_state.faq_prefill = question
+                        st.rerun()
 
 # ────────────────────────────────────────────────
 # Calculator Intent Detection
 # ────────────────────────────────────────────────
 _CALCULATOR_INTENT_KEYWORDS = [
-    # How-much payout / claim questions
     "how much will i get", "how much do i get", "how much would i get",
     "how much can i get", "how much am i entitled", "how much will i receive",
     "how much do i receive", "how much would i receive", "how much is the payout",
@@ -495,101 +1086,71 @@ _CALCULATOR_INTENT_KEYWORDS = [
 
 
 def detect_calculator_intent(user_message: str) -> bool:
-    """
-    Returns True if the user's message is asking about payout/claim amounts,
-    which should trigger the calculator widget to auto-expand.
-    """
+    """Returns True if the message is asking about payout/claim amounts."""
     msg_lower = user_message.lower()
     return any(kw in msg_lower for kw in _CALCULATOR_INTENT_KEYWORDS)
 
 
 def render_calculator_widget():
-    """Render the Janashakthi Premium & Benefit Calculator in the sidebar.
-    Auto-expands with a highlight banner when triggered by a payout/claim question.
-    """
+    """Render the Premium & Benefit Calculator in the sidebar."""
     if not _CALCULATOR_AVAILABLE:
         st.divider()
-        st.subheader("💰 Premium Calculator")
-        st.info("Calculator module not loaded. Ensure calculator.py is in the main/ directory.")
+        _section("Calculator", "chart")
+        st.info("calculator.py not found in main/ directory.")
         return
 
-    # Check if calculator was triggered by a payout/claim question
     triggered = st.session_state.get("show_calculator", False)
 
     if triggered:
         st.divider()
-        st.markdown(
-            """
-            <div style="
-              background: linear-gradient(135deg, #1a2a0a, #1e3010);
-              border: 1.5px solid #C8A84B;
-              border-radius: 12px;
-              padding: 0.75rem 1rem;
-              margin-bottom: 0.5rem;
-            ">
-              <span style="color:#C8A84B; font-weight:700; font-size:0.9rem;">💡 Calculator Tip</span><br>
-              <span style="color:#c8d8e8; font-size:0.82rem;">
-                Based on your question, use the calculator below to estimate
-                your <strong style="color:#C8A84B;">payout or maturity value</strong>.
-              </span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        # Clear the flag so it doesn't persist across reruns unnecessarily
+        st.markdown("""
+        <div class="vault-calc-tip">
+          <strong>Calculator tip</strong><br>
+          Based on your question, use the calculator below to estimate
+          your <strong>payout or maturity value</strong>.
+        </div>
+        """, unsafe_allow_html=True)
         st.session_state.show_calculator = False
 
     render_calculator_sidebar()
 
 
 def render_rag_debug(rag_system):
-    """Render RAG system debug section — visual similarity inspector."""
+    """Render RAG system debug section."""
     st.divider()
+    _section("RAG Inspector", "search")
 
-    # Header row
-    kb_size = len(getattr(rag_system, "knowledge_base", []))
+    kb_size      = len(getattr(rag_system, "knowledge_base", []))
     source_labels = getattr(rag_system, "source_labels", [])
-    unique_files = sorted(set(source_labels)) if source_labels else []
+    unique_files  = sorted(set(source_labels)) if source_labels else []
 
-    st.markdown(
-        f"<p style='font-size:0.7rem;color:#4a5a7a;font-weight:700;"
-        f"letter-spacing:0.06em;margin-bottom:0.3rem;'>🔍 RAG INSPECTOR</p>",
-        unsafe_allow_html=True,
-    )
-
-    # Stats row
     col_a, col_b = st.columns(2)
     col_a.metric("Chunks", kb_size)
-    col_b.metric("Files", len(unique_files))
+    col_b.metric("Files",  len(unique_files))
 
-    # File list
     if unique_files:
-        with st.expander("📂 Loaded files", expanded=False):
+        with st.expander("Loaded files"):
             for f in unique_files:
                 count = source_labels.count(f)
                 st.markdown(
-                    f"<div style='font-size:0.75rem;padding:0.2rem 0;"
-                    f"color:#c8d8e8;'>"
-                    f"<span style='color:#C8A84B;'>■</span> "
-                    f"<code style='font-size:0.72rem;'>{f}</code> "
-                    f"<span style='color:#4a5a7a;'>({count} chunks)</span></div>",
+                    f"<div style='font-size:0.74rem;color:var(--text-secondary);padding:0.15rem 0;'>"
+                    f"<span style='color:var(--gold);'>■</span>&nbsp;"
+                    f"<code style='font-size:0.7rem;'>{f}</code>&nbsp;"
+                    f"<span style='color:var(--text-muted);'>({count} chunks)</span></div>",
                     unsafe_allow_html=True,
                 )
 
-    # Refresh button
-    if st.button("🔄 Rebuild Knowledge Base", use_container_width=True):
+    if st.button("Rebuild Knowledge Base", use_container_width=True):
         if rag_system:
             rag_system.refresh_knowledge_base(st.session_state.current_platform)
 
     st.divider()
-
-    # ── Live Query Tester ──────────────────────────────────────
     st.markdown(
-        "<p style='font-size:0.72rem;color:#C8A84B;font-weight:700;"
-        "letter-spacing:0.05em;'>🧪 LIVE QUERY TEST</p>",
+        "<div style='font-size:0.72rem;color:var(--gold);font-weight:700;"
+        "letter-spacing:0.05em;margin-bottom:0.4rem;'>Live Query Test</div>",
         unsafe_allow_html=True,
     )
-    st.caption("Type any query to see which knowledge base chunks Shakthi would use to answer.")
+    st.caption("Type any query to inspect knowledge base results.")
 
     debug_query = st.text_input(
         "Test query",
@@ -602,59 +1163,33 @@ def render_rag_debug(rag_system):
         results = rag_system.search_with_debug(debug_query, top_k=3)
 
         if not results:
-            st.warning("No results found — is the knowledge base initialized?")
+            st.warning("No results — is the knowledge base initialised?")
         else:
             for i, res in enumerate(results, 1):
-                score = res.get("score")
+                score  = res.get("score")
                 source = res.get("source", "unknown")
-                chunk = res.get("chunk", "")
+                chunk  = res.get("chunk", "")
 
-                # Score color
                 if score is None:
-                    score_color = "#4a5a7a"
-                    score_label = "N/A"
-                    bar_w = 50
+                    sc, label, bar_w = "var(--text-muted)", "N/A", 50
                 elif score >= 0.75:
-                    score_color = "#00d9a6"
-                    score_label = f"{score:.2%} ✓ HIGH"
-                    bar_w = int(score * 100)
+                    sc, label, bar_w = "var(--green)",  f"{score:.0%}  HIGH", int(score * 100)
                 elif score >= 0.50:
-                    score_color = "#C8A84B"
-                    score_label = f"{score:.2%} ~ MED"
-                    bar_w = int(score * 100)
+                    sc, label, bar_w = "var(--amber)",  f"{score:.0%}  MED",  int(score * 100)
                 else:
-                    score_color = "#e05c5c"
-                    score_label = f"{score:.2%} ✗ LOW"
-                    bar_w = max(int(score * 100), 5)
+                    sc, label, bar_w = "var(--red)",    f"{score:.0%}  LOW",  max(int(score * 100), 5)
 
-                st.markdown(
-                    f"""
-                    <div style="
-                        background:rgba(255,255,255,0.03);
-                        border:1px solid rgba(255,255,255,0.07);
-                        border-left:3px solid {score_color};
-                        border-radius:8px;
-                        padding:0.6rem 0.75rem;
-                        margin-bottom:0.5rem;
-                    ">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
-                            <span style="font-size:0.7rem;font-weight:700;color:{score_color};">
-                                #{i} · {score_label}
-                            </span>
-                            <code style="font-size:0.65rem;color:#C8A84B;background:rgba(200,168,75,0.1);
-                                         padding:0.1rem 0.35rem;border-radius:4px;">
-                                {source}
-                            </code>
-                        </div>
-                        <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:4px;margin-bottom:0.5rem;">
-                            <div style="width:{bar_w}%;height:4px;background:{score_color};border-radius:4px;
-                                         transition:width 0.4s ease;"></div>
-                        </div>
-                        <div style="font-size:0.73rem;color:#8899a8;line-height:1.45;
-                                     max-height:80px;overflow:hidden;">
-                            {chunk[:280]}{"…" if len(chunk) > 280 else ""}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                st.markdown(f"""
+                <div class="rag-chunk-card" style="border-left:3px solid {sc};">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+                    <span style="font-size:0.69rem;font-weight:700;color:{sc};">#{i} · {label}</span>
+                    <code style="font-size:0.64rem;color:var(--gold);background:var(--gold-dim);
+                                  padding:0.08rem 0.35rem;border-radius:4px;">{source}</code>
+                  </div>
+                  <div class="rag-score-bar" style="width:{bar_w}%;background:{sc};"></div>
+                  <div style="font-size:0.73rem;color:var(--text-muted);line-height:1.45;
+                               max-height:80px;overflow:hidden;">
+                    {chunk[:280]}{"…" if len(chunk) > 280 else ""}
+                  </div>
+                </div>
+                """, unsafe_allow_html=True)
