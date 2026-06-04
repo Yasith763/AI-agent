@@ -1,5 +1,3 @@
-
-
 import os
 import streamlit as st
 from datetime import datetime
@@ -336,14 +334,17 @@ section[data-testid="stSidebar"] .block-container {
   margin: 0.5rem 0;
 }
 .vault-section-label {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: #8FA8CC;
   padding: 0.15rem 0;
   margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 /* Sidebar buttons */
@@ -440,17 +441,6 @@ hr { border-color: var(--border) !important; margin: 0.75rem 0 !important; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-/* ── FAQ buttons ──────────────────────────────── */
-.vault-faq-btn button {
-  text-align: left !important;
-  justify-content: flex-start !important;
-  font-size: 0.77rem !important;
-  padding: 0.45rem 0.75rem !important;
-}
-.vault-faq-btn button:hover {
-  padding-left: 1rem !important;
-}
-
 /* ── Info pills ────────────────────────────────── */
 .vault-info-pill {
   display: inline-flex;
@@ -461,7 +451,7 @@ hr { border-color: var(--border) !important; margin: 0.75rem 0 !important; }
   border-radius: var(--radius-sm);
   padding: 0.45rem 0.75rem;
   font-size: 0.77rem;
-  color: var(--text-secondary);
+  color: #B0C4DE;
   width: 100%;
   margin-bottom: 0.4rem;
 }
@@ -498,26 +488,109 @@ hr { border-color: var(--border) !important; margin: 0.75rem 0 !important; }
   transition: width 0.4s ease;
 }
 
-/* ── Platform tabs ─────────────────────────────── */
-.vault-tabs {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
+/* ── FAQ panel ─────────────────────────────────── */
+.vault-faq-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
 }
+.vault-faq-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-decoration: none;
+}
+.vault-faq-item:hover {
+  border-color: var(--gold);
+  background: rgba(212,175,106,0.07);
+}
+.vault-faq-icon {
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.vault-faq-text {
+  font-size: 0.72rem;
+  color: #A8BEDB;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.vault-faq-item:hover .vault-faq-text { color: var(--gold); }
 
-/* ── Fix FAQ button spacing ────────────────────────────── */
+/* Streamlit FAQ buttons override */
 .vault-faq-btn {
-    margin: 0;
-    padding: 0;
+  margin: 0;
+  padding: 0;
 }
 .vault-faq-btn div[data-testid="stButton"] {
-    margin: 0 !important;
-    padding: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
-.vault-faq-btn div[data-testid="stButton"] > button,
-.vault-faq-btn button {
-    margin: 0 0 2px 0 !important;
-    padding: 0.35rem 0.75rem !important;
+.vault-faq-btn div[data-testid="stButton"] > button {
+  margin: 0 0 3px 0 !important;
+  padding: 0.42rem 0.65rem !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  font-size: 0.73rem !important;
+  line-height: 1.35 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  white-space: normal !important;
+  color: #A8BEDB !important;
+  background: var(--bg-elevated) !important;
+  border: 1px solid rgba(255,255,255,0.06) !important;
+}
+.vault-faq-btn div[data-testid="stButton"] > button:hover {
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+  background: rgba(212,175,106,0.07) !important;
+  padding-left: 0.9rem !important;
+}
+
+/* ── Email form / save button ────────────────────── */
+.vault-email-form {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.85rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.vault-email-form label {
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: #8FA8CC !important;
+  margin-bottom: 0.35rem !important;
+  display: block;
+}
+/* Save email button — full-width gold */
+.vault-email-form [data-testid="stFormSubmitButton"] > button,
+div[data-testid="stFormSubmitButton"] > button {
+  width: 100% !important;
+  border-radius: var(--radius-sm) !important;
+  background: linear-gradient(135deg, #B8940A, #D4AF6A) !important;
+  color: #0A0E1A !important;
+  border: none !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.05em !important;
+  padding: 0.5rem 1rem !important;
+  margin-top: 0.45rem !important;
+  box-shadow: 0 2px 12px rgba(212,175,106,0.3) !important;
+  transition: all var(--transition) !important;
+}
+div[data-testid="stFormSubmitButton"] > button:hover {
+  background: linear-gradient(135deg, #C8A020, #E8CC88) !important;
+  box-shadow: 0 4px 18px rgba(212,175,106,0.45) !important;
+  transform: translateY(-1px) !important;
 }
 
 /* ── Responsive ────────────────────────────────── */
@@ -525,13 +598,13 @@ hr { border-color: var(--border) !important; margin: 0.75rem 0 !important; }
   .vault-msg { max-width: 90%; }
   .vault-header-title { font-size: 1.1rem; }
   .block-container { padding: 0.5rem !important; }
+  .vault-faq-grid { grid-template-columns: 1fr; }
 }
 """
 
 
 def load_custom_css():
     """Inject the Vault design system CSS."""
-    # Prefer external file; fall back to embedded styles
     _dir = os.path.dirname(os.path.abspath(__file__))
     css_file = os.path.join(_dir, "styles.css")
     if not os.path.exists(css_file):
@@ -571,10 +644,9 @@ def _icon(name: str, size: int = 14, color: str = "currentColor") -> str:
         "book":      '<path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 004 17V4.5A2.5 2.5 0 016.5 2H20v18H6.5"/>',
         "edit":      '<path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>',
         "question":  '<circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/>',
-        "bot": '<rect x="4" y="7" width="16" height="12" rx="3"/>'
-       '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4"/>'
-       '<path stroke-linecap="round" stroke-linejoin="round" d="M8 13h.01M16 13h.01"/>'
-       '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6"/>',
+        "bot":       '<rect x="4" y="7" width="16" height="12" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 13h.01M16 13h.01"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6"/>',
+        "star":      '<polygon stroke-linecap="round" stroke-linejoin="round" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        "activity":  '<polyline stroke-linecap="round" stroke-linejoin="round" points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
     }
     path = icons.get(name, icons["question"])
     return (
@@ -630,15 +702,14 @@ def render_agent_status():
 
     issue_count = len(st.session_state.active_issues)
     issue_html = (
-        f'&nbsp;&bull;&nbsp;<span class="issue-chip">{issue_count} issue{"s" if issue_count != 1 else ""}</span>'
+        f'&nbsp;<span class="issue-chip">{issue_count} issue{"s" if issue_count != 1 else ""}</span>'
         if issue_count > 0 else ""
     )
 
+    # FIX: Closed all divs properly — removed stray </div> comment
     st.markdown(f"""
     <div class="vault-agent-card">
-        <div class="vault-avatar">
-        🤖
-        </div>
+      <div class="vault-avatar">{_icon("bot", 20, "#D4AF6A")}</div>
       <div>
         <div class="vault-agent-name">Shakthi &mdash; Insurance Assistant</div>
         <div class="vault-agent-sub">
@@ -648,6 +719,7 @@ def render_agent_status():
           {contact_html}
           {issue_html}
         </div>
+      </div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -672,7 +744,7 @@ def render_message(role: str, message: str, timestamp: str):
           <div class="vault-sender-label">Shakthi</div>
           <div class="vault-msg-row">
             <div class="vault-mini-av agent-av">
-                {_icon("bot", 18, "#D4AF6A")}
+              {_icon("bot", 16, "#D4AF6A")}
             </div>
             <div class="vault-bubble agent-bubble">{message}</div>
           </div>
@@ -689,10 +761,9 @@ def render_message(role: str, message: str, timestamp: str):
           <div class="vault-sender-label">You</div>
           <div class="vault-msg-row">
             <div class="vault-mini-av user-av">
-                {_icon("user", 18, "#CBD5E1")}
+              {_icon("user", 16, "#CBD5E1")}
             </div>
-                        <div class="vault-bubble user-bubble">{message}</div>
-
+            <div class="vault-bubble user-bubble">{message}</div>
           </div>
           <div class="vault-ts">
             {timestamp}
@@ -707,7 +778,16 @@ def render_typing_indicator():
     st.markdown("""
     <div class="vault-msg agent">
       <div class="vault-msg-row">
-        <div class="vault-mini-av agent-av">S</div>
+        <div class="vault-mini-av agent-av">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="#D4AF6A" stroke-width="1.8"
+               style="display:inline-block;vertical-align:middle;">
+            <rect x="4" y="7" width="16" height="12" rx="3"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v4"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 13h.01M16 13h.01"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6"/>
+          </svg>
+        </div>
         <div class="vault-bubble agent-bubble" style="padding:0.55rem 1rem;">
           <div class="vault-typing">
             <span></span><span></span><span></span>
@@ -725,7 +805,7 @@ def _section(label: str, icon_name: str = "bolt"):
     """Render a sidebar section label."""
     st.markdown(f"""
     <div class="vault-section-label">
-      {_icon(icon_name, 11, "var(--text-muted)")}&nbsp;&nbsp;{label}
+      {_icon(icon_name, 12, "#6A8AB0")}&nbsp;{label}
     </div>
     """, unsafe_allow_html=True)
 
@@ -736,7 +816,7 @@ def render_platform_selector(switch_platform_callback):
     col1, col2 = st.columns(2)
     with col1:
         if st.button(
-            f"Email",
+            "Email",
             key="email_btn",
             disabled=(st.session_state.current_platform == "email"),
             use_container_width=True,
@@ -744,7 +824,7 @@ def render_platform_selector(switch_platform_callback):
             switch_platform_callback("email")
     with col2:
         if st.button(
-            f"Slack",
+            "Slack",
             key="slack_btn",
             disabled=(st.session_state.current_platform == "slack"),
             use_container_width=True,
@@ -773,7 +853,7 @@ def render_instructions_management(instructions_service):
     </div>
     """, unsafe_allow_html=True)
 
-    if st.button(f"Refresh RAG", use_container_width=True):
+    if st.button("Refresh RAG", use_container_width=True):
         if st.session_state.rag_system:
             st.session_state.rag_system.refresh_knowledge_base(st.session_state.current_platform)
             st.success("Knowledge base refreshed.")
@@ -843,7 +923,8 @@ def render_user_info():
 
     if st.session_state.current_platform == 'email':
         current_email = st.session_state.user_email or ""
-        
+
+        # Improved email form UI
         with st.form(key="email_form", clear_on_submit=False):
             user_email_input = st.text_input(
                 "Email address",
@@ -851,7 +932,7 @@ def render_user_info():
                 placeholder="your.name@example.com",
                 help="Required for receiving updates",
             )
-            if st.form_submit_button("📧 Save", use_container_width=True):
+            if st.form_submit_button("Save Email Address", use_container_width=True):
                 if user_email_input and '@' in user_email_input:
                     st.session_state.user_email = user_email_input
                     st.success(f"Saved: {user_email_input}")
@@ -1008,7 +1089,40 @@ def render_voice_features():
     from voice_handler import SPEECH_RECOGNITION_AVAILABLE, TTS_ENGINE
 
     st.divider()
-    _section("Voice", "mic")
+    _section("Voice Input", "mic")
+
+    # Typing indicator hint above voice section
+    st.markdown("""
+    <div style="
+      display:flex;
+      align-items:center;
+      gap:0.5rem;
+      background:rgba(212,175,106,0.05);
+      border:1px solid rgba(212,175,106,0.12);
+      border-radius:8px;
+      padding:0.45rem 0.75rem;
+      margin-bottom:0.55rem;
+    ">
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span style="
+          display:inline-block;width:6px;height:6px;border-radius:50%;
+          background:#D4AF6A;opacity:0.9;
+          animation:typingDot 1.2s 0.0s ease-in-out infinite;
+        "></span>
+        <span style="
+          display:inline-block;width:6px;height:6px;border-radius:50%;
+          background:#D4AF6A;opacity:0.9;
+          animation:typingDot 1.2s 0.2s ease-in-out infinite;
+        "></span>
+        <span style="
+          display:inline-block;width:6px;height:6px;border-radius:50%;
+          background:#D4AF6A;opacity:0.9;
+          animation:typingDot 1.2s 0.4s ease-in-out infinite;
+        "></span>
+      </div>
+      <span style="font-size:0.72rem;color:#8FA8CC;">Speak or type your question below</span>
+    </div>
+    """, unsafe_allow_html=True)
 
     if SPEECH_RECOGNITION_AVAILABLE:
         st.markdown(f"""
@@ -1034,36 +1148,41 @@ def render_voice_features():
 def render_faq_panel():
     """Render quick-access FAQ panel."""
     st.divider()
-    _section("Quick Questions", "question")
-    st.caption("Click to ask Shakthi instantly")
+    _section("Quick Questions", "star")
+    st.markdown(
+        '<p style="font-size:0.71rem;color:#6A8AB0;margin:0 0 0.5rem;">Tap to instantly ask Shakthi</p>',
+        unsafe_allow_html=True,
+    )
 
     faq_items = [
-        ("shield",   "What is an Endowment Plan?"),
-        ("search",   "Check my policy status"),
-        ("book",     "How do I make a claim?"),
-        ("chart",    "What is surrender value?"),
-        ("refresh",  "How to reinstate a lapsed policy?"),
-        ("layers",   "Documents needed for a hospital claim?"),
-        ("user",     "Tell me about Children's Plans"),
-        ("bolt",     "What is a Unit-Linked Plan?"),
+        ("🛡️", "What is an Endowment Plan?"),
+        ("🔍", "Check my policy status"),
+        ("📋", "How do I make a claim?"),
+        ("📈", "What is surrender value?"),
+        ("🔄", "How to reinstate a lapsed policy?"),
+        ("🏥", "Documents needed for a hospital claim?"),
+        ("👶", "Tell me about Children's Plans"),
+        ("⚡", "What is a Unit-Linked Plan?"),
     ]
 
-    # Show 2 FAQ buttons per row to reduce vertical space
+    # 2-column grid of FAQ buttons
     for i in range(0, len(faq_items), 2):
         cols = st.columns(2)
         for j in range(2):
             if i + j < len(faq_items):
-                icon_name, question = faq_items[i + j]
+                emoji, question = faq_items[i + j]
                 btn_key = f"faq_{question[:22].replace(' ', '_')}"
-                
                 with cols[j]:
+                    st.markdown('<div class="vault-faq-btn">', unsafe_allow_html=True)
                     if st.button(
-                        f"{question}", 
-                        key=btn_key, 
-                        use_container_width=True
+                        f"{emoji} {question}",
+                        key=btn_key,
+                        use_container_width=True,
                     ):
                         st.session_state.faq_prefill = question
                         st.rerun()
+                    st.markdown('</div>', unsafe_allow_html=True)
+
 
 # ────────────────────────────────────────────────
 # Calculator Intent Detection
@@ -1120,7 +1239,7 @@ def render_rag_debug(rag_system):
     st.divider()
     _section("RAG Inspector", "search")
 
-    kb_size      = len(getattr(rag_system, "knowledge_base", []))
+    kb_size       = len(getattr(rag_system, "knowledge_base", []))
     source_labels = getattr(rag_system, "source_labels", [])
     unique_files  = sorted(set(source_labels)) if source_labels else []
 
