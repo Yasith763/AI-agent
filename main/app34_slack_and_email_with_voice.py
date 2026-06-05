@@ -19,6 +19,28 @@ import email
 import json
 import threading
 import tempfile
+import logging
+import warnings
+
+# ────────────────────────────────────────────────
+# Suppress Warnings and Debug Logs
+# ────────────────────────────────────────────────
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore", message=".*MaxListenersExceededWarning.*")
+warnings.filterwarnings("ignore", message=".*torchvision.*")
+warnings.filterwarnings("ignore", message=".*torch.*")
+warnings.filterwarnings("ignore", message=".*Accessing `__path__`.*")
+
+logging.getLogger("asyncio").setLevel(logging.ERROR)
+logging.getLogger("urllib3").setLevel(logging.ERROR)
+logging.getLogger("transformers").setLevel(logging.ERROR)
+logging.getLogger("streamlit.watcher").setLevel(logging.CRITICAL)
+logging.getLogger("streamlit.config").setLevel(logging.ERROR)
+
+# Suppress EventEmitter and WebSocket warnings in transformers
+import sys
+if 'transformers' in sys.modules:
+    logging.getLogger("transformers.image_processing").setLevel(logging.CRITICAL)
 
 # ────────────────────────────────────────────────
 # Voice Handler Import
@@ -45,6 +67,13 @@ try:
     CALCULATOR_AVAILABLE = True
 except ImportError:
     CALCULATOR_AVAILABLE = False
+
+try:
+    from chat_extractor import extract_calculator_values
+    EXTRACTOR_AVAILABLE = True
+except ImportError:
+    EXTRACTOR_AVAILABLE = False
+    def extract_calculator_values(text): return {}
 
 
 # ────────────────────────────────────────────────
@@ -1427,10 +1456,33 @@ class SlackManager:
             st.sidebar.error(f"❌ Unexpected error: {str(e)}")
             return False
 
-# Initialize managers
-email_manager = EmailManager()
-slack_manager = SlackManager(supabase_service)
-voice_handler = VoiceHandler() if SPEECH_RECOGNITION_AVAILABLE else None
+# ────────────────────────────────────────────────
+# Caching for Expensive Resources
+# ────────────────────────────────────────────────
+@st.cache_resource
+def initialize_voice_handler():
+    """Initialize VoiceHandler with caching to prevent recreation on reruns."""
+    try:
+        if SPEECH_RECOGNITION_AVAILABLE:
+            return VoiceHandler()
+        return None
+    except Exception as e:
+        return None
+
+@st.cache_resource
+def initialize_email_manager():
+    """Initialize EmailManager with caching."""
+    return EmailManager()
+
+@st.cache_resource
+def initialize_slack_manager():
+    """Initialize SlackManager with caching."""
+    return SlackManager(supabase_service)
+
+# Do NOT initialize managers at module level - will be done in main()
+email_manager = None
+slack_manager = None
+voice_handler = None
 
 # ────────────────────────────────────────────────
 # Helper Functions
@@ -2378,52 +2430,6 @@ def initialize_rag_system():
             st.session_state.rag_initialized = False
 
 # ────────────────────────────────────────────────
-# Session State Initialization
-# ────────────────────────────────────────────────
-if "session_id" not in st.session_state:
-    st.session_state.session_id = str(uuid.uuid4())[:8]
-if "current_platform" not in st.session_state:
-    st.session_state.current_platform = "email"  # Default to email
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
-if "user_email" not in st.session_state:
-    st.session_state.user_email = None
-if "user_slack_id" not in st.session_state:
-    st.session_state.user_slack_id = None
-if "current_state" not in st.session_state:
-    st.session_state.current_state = "ongoing"
-if "last_status" not in st.session_state:
-    st.session_state.last_status = "ongoing"
-if "last_check_time" not in st.session_state:
-    st.session_state.last_check_time = 0
-
-# Multi-issue support
-if "active_issues" not in st.session_state:
-    st.session_state.active_issues = {}
-if "issue_counter" not in st.session_state:
-    st.session_state.issue_counter = 0
-if "current_issue_id" not in st.session_state:
-    st.session_state.current_issue_id = None
-
-# RAG System
-if "rag_system" not in st.session_state:
-    st.session_state.rag_system = RAGSystem(instructions_service)
-if "rag_initialized" not in st.session_state:
-    st.session_state.rag_initialized = False
-
-# Voice Input
-if "voice_input_active" not in st.session_state:
-    st.session_state.voice_input_active = False
-if "last_voice_text" not in st.session_state:
-    st.session_state.last_voice_text = None
-if "voice_responses_enabled" not in st.session_state:
-    st.session_state.voice_responses_enabled = False
-if "last_audio_file" not in st.session_state:
-    st.session_state.last_audio_file = None
-if "processed_reply_ids" not in st.session_state:
-    st.session_state.processed_reply_ids = set()  # Global set to track all processed replies
-
-# ────────────────────────────────────────────────
 # MAIN APPLICATION
 # ────────────────────────────────────────────────
 def main():
@@ -2434,7 +2440,135 @@ def main():
         initial_sidebar_state="expanded"
     )
     
+    # Initialize managers with caching (must be after set_page_config)
+    global email_manager, slack_manager, voice_handler
+    email_manager = initialize_email_manager()
+    slack_manager = initialize_slack_manager()
+    voice_handler = initialize_voice_handler()
+    
+    # ────────────────────────────────────────────────
+    # Initialize App Session (prevent redundant initialization)
+    # ────────────────────────────────────────────────
+    if "_app_initialized" not in st.session_state:
+        st.session_state._app_initialized = True
+        # App initialization logic happens automatically via session state checks below
+    
+    # Suppress browser console warnings
+    st.markdown("""
+    <script>
+        // Aggressive suppression of browser extension and Streamlit internal warnings
+        const originalWarn = console.warn;
+        const originalError = console.error;
+        const originalLog = console.log;
+        
+        const warningsToSuppress = [
+            'MaxListenersExceededWarning',
+            'EventEmitter memory leak',
+            'orphaned data',
+            'malformed chunk',
+            'WebSocket is closed',
+            'WebSocket connection',
+            'ObjectMultiplex',
+            'close listeners',
+            'end listeners',
+            'app-init-liveness',
+            'background-liveness',
+            '_stcore/stream'
+        ];
+        
+        // Block specific warning patterns
+        const blockPatterns = [
+            /MaxListenersExceededWarning/i,
+            /EventEmitter/i,
+            /WebSocket/i,
+            /ObjectMultiplex/i,
+            /orphaned data/i,
+            /malformed chunk/i,
+            /listeners added/i,
+            /memory leak/i,
+            /_stcore/i
+        ];
+        
+        console.warn = function(...args) {
+            const message = args.join(' ');
+            if (blockPatterns.some(pattern => pattern.test(message))) {
+                return; // Silently suppress
+            }
+            originalWarn.apply(console, args);
+        };
+        
+        console.error = function(...args) {
+            const message = args.join(' ');
+            if (blockPatterns.some(pattern => pattern.test(message))) {
+                return; // Silently suppress
+            }
+            originalError.apply(console, args);
+        };
+        
+        console.log = function(...args) {
+            const message = args.join(' ');
+            if (blockPatterns.some(pattern => pattern.test(message))) {
+                return; // Silently suppress
+            }
+            originalLog.apply(console, args);
+        };
+        
+        // Also suppress through events
+        window.addEventListener('error', function(e) {
+            if (e.message && blockPatterns.some(pattern => pattern.test(e.message))) {
+                e.preventDefault();
+            }
+        });
+    </script>
+    """, unsafe_allow_html=True)
+    
     load_custom_css()
+    
+    # ────────────────────────────────────────────────
+    # Session State Initialization
+    # ────────────────────────────────────────────────
+    if "session_id" not in st.session_state:
+        st.session_state.session_id = str(uuid.uuid4())[:8]
+    if "current_platform" not in st.session_state:
+        st.session_state.current_platform = "email"  # Default to email
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+    if "user_email" not in st.session_state:
+        st.session_state.user_email = None
+    if "user_slack_id" not in st.session_state:
+        st.session_state.user_slack_id = None
+    if "current_state" not in st.session_state:
+        st.session_state.current_state = "ongoing"
+    if "last_status" not in st.session_state:
+        st.session_state.last_status = "ongoing"
+    if "last_check_time" not in st.session_state:
+        st.session_state.last_check_time = 0
+    
+    # Multi-issue support
+    if "active_issues" not in st.session_state:
+        st.session_state.active_issues = {}
+    if "issue_counter" not in st.session_state:
+        st.session_state.issue_counter = 0
+    if "current_issue_id" not in st.session_state:
+        st.session_state.current_issue_id = None
+    
+    # RAG System
+    if "rag_system" not in st.session_state:
+        st.session_state.rag_system = RAGSystem(instructions_service)
+    if "rag_initialized" not in st.session_state:
+        st.session_state.rag_initialized = False
+    
+    # Voice Input
+    if "voice_input_active" not in st.session_state:
+        st.session_state.voice_input_active = False
+    if "last_voice_text" not in st.session_state:
+        st.session_state.last_voice_text = None
+    if "voice_responses_enabled" not in st.session_state:
+        st.session_state.voice_responses_enabled = False
+    if "last_audio_file" not in st.session_state:
+        st.session_state.last_audio_file = None
+    if "processed_reply_ids" not in st.session_state:
+        st.session_state.processed_reply_ids = set()
     
     # Platform selection tabs in sidebar
     with st.sidebar:
@@ -2447,6 +2581,7 @@ def main():
         
         # Render instructions management
         render_instructions_management(instructions_service)
+        render_calculator_widget()
     
     # Initialize RAG system for current platform
     initialize_rag_system()
@@ -2671,6 +2806,7 @@ def main():
 
         if detect_calculator_intent(faq_prefill):
             st.session_state.show_calculator = True
+            extract_calculator_values(faq_prefill)
 
         # Policy intercept (mirrors the normal chat path)
         policy_intercepted = False
@@ -2787,6 +2923,7 @@ def main():
         # ── Calculator intent: auto-open widget for payout/claim amount questions ──
         if detect_calculator_intent(user_input):
             st.session_state.show_calculator = True
+            extract_calculator_values(user_input)
 
         # ── Janashakthi: Policy ID Lookup (intercept before Gemini) ──
         policy_intercepted = False
@@ -3108,8 +3245,7 @@ def main():
         # Render voice features
         render_voice_features()
         
-        # Render Premium Calculator (Janashakthi)
-        render_calculator_widget()
+        
         
         # Render RAG debug
         render_rag_debug(st.session_state.rag_system)

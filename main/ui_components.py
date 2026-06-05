@@ -1,7 +1,7 @@
 import os
 import streamlit as st
 from datetime import datetime
-
+import re as _re
 try:
     from calculator import render_calculator_sidebar
     _CALCULATOR_AVAILABLE = True
@@ -1155,6 +1155,7 @@ def render_faq_panel():
     )
 
     faq_items = [
+        ("💰", "Quote for Rs. 500k Endowment (30 yrs)"),
         ("🛡️", "What is an Endowment Plan?"),
         ("🔍", "Check my policy status"),
         ("📋", "How do I make a claim?"),
@@ -1162,7 +1163,6 @@ def render_faq_panel():
         ("🔄", "How to reinstate a lapsed policy?"),
         ("🏥", "Documents needed for a hospital claim?"),
         ("👶", "Tell me about Children's Plans"),
-        ("⚡", "What is a Unit-Linked Plan?"),
     ]
 
     # 2-column grid of FAQ buttons
@@ -1187,52 +1187,111 @@ def render_faq_panel():
 # ────────────────────────────────────────────────
 # Calculator Intent Detection
 # ────────────────────────────────────────────────
-_CALCULATOR_INTENT_KEYWORDS = [
+_CALC_KEYWORD_TRIGGERS = [
+    # payout / maturity questions
     "how much will i get", "how much do i get", "how much would i get",
     "how much can i get", "how much am i entitled", "how much will i receive",
-    "how much do i receive", "how much would i receive", "how much is the payout",
-    "how much is the claim", "how much is my claim", "how much is my payout",
+    "how much do i receive", "how much would i receive",
+    "how much is the payout", "how much is the claim",
+    "how much is my claim", "how much is my payout",
     "how much will i be paid", "how much payout", "how much benefit",
-    "what will i get", "what will i receive", "what is the payout",
-    "what is my payout", "what is the benefit", "what is my benefit",
+    "what will i get", "what will i receive",
+    "what is the payout", "what is my payout",
+    "what is the benefit", "what is my benefit",
     "maturity value", "maturity payout", "maturity amount",
     "claim amount", "claim value", "benefit amount", "payout amount",
     "how much money will i get", "how much money do i get",
     "calculate my claim", "calculate payout", "calculate benefit",
     "estimate payout", "estimate claim", "estimate benefit",
-    "sum assured", "expected payout", "policy payout",
+    "expected payout", "policy payout",
+    "how much will i get when", "at maturity",
+    "when my policy matures", "when it matures",
+    # explicit calculator requests
+    "calculate premium", "calculate my premium",
+    "premium calculator", "insurance calculator",
+    "how much premium", "what is my premium",
+    "calculate my plan", "estimate my premium",
+    "what premium", "how much will i pay",
+    # plan specification triggers (user giving details = wants a quote)
+    "want an endowment", "want a endowment",
+    "want a term plan", "want term insurance", "want a term life",
+    "endowment plan for", "term plan for", "term life for",
+    "give me a quote", "get a quote", "need a quote",
+    "calculate for", "calculate it for",
+    "quote for", "premium for", "cost for",
+    "calculate my insurance",
 ]
-
-
+ 
+# --- Structural detection: message looks like a plan specification ---
+# Fires when the message contains BOTH a money/Rs mention AND
+# at least one of: age, term, plan-type word.
+# This catches natural messages like:
+#   "I'm 32, want an endowment plan for Rs. 1,000,000, 20 years, monthly"
+_PLAN_SPEC_MONEY  = _re.compile(
+    r"(?:rs\.?\s*[\d,]+|[\d,]+\s*(?:lakh|lac|million|k\b)|"
+    r"sum\s+assured|sum\s+of\s+rs)",
+    _re.I,
+)
+_PLAN_SPEC_SIGNAL = _re.compile(
+    r"\b(?:i\s*(?:am|'m)\s+\d{1,2}|age\s+\d{1,2}|\d{1,2}\s+year[s]?\s+old|"
+    r"endowment|term\s+(?:plan|life|insurance)|"
+    r"\d{1,2}\s*[-–]?\s*year[s]?\s+(?:plan|policy|term|coverage)|"
+    r"for\s+\d{1,2}\s+year|monthly|quarterly|annual|half.?year)\b",
+    _re.I,
+)
+ 
+ 
 def detect_calculator_intent(user_message: str) -> bool:
-    """Returns True if the message is asking about payout/claim amounts."""
+    """
+    Returns True if the message should open the calculator.
+ 
+    Two detection modes:
+    1. KEYWORD — message contains a known payout/premium question phrase.
+    2. STRUCTURAL — message looks like a plan specification
+       (contains a money amount + at least one plan signal like age / term /
+        plan type / frequency). This catches natural messages like
+        "I'm 32, want an endowment plan for Rs. 1,000,000, 20 years, monthly".
+    """
     msg_lower = user_message.lower()
-    return any(kw in msg_lower for kw in _CALCULATOR_INTENT_KEYWORDS)
-
-
+ 
+    # Mode 1: keyword match
+    if any(kw in msg_lower for kw in _CALC_KEYWORD_TRIGGERS):
+        return True
+ 
+    # Mode 2: structural — money amount + plan signal
+    if _PLAN_SPEC_MONEY.search(user_message) and _PLAN_SPEC_SIGNAL.search(user_message):
+        return True
+ 
+    return False
+ 
+ 
 def render_calculator_widget():
-    """Render the Premium & Benefit Calculator in the sidebar."""
+    """
+    Render the Premium & Benefit Calculator in the sidebar.
+    Fixed: pass triggered value directly; reset flag only AFTER render.
+    """
     if not _CALCULATOR_AVAILABLE:
         st.divider()
         _section("Calculator", "chart")
         st.info("calculator.py not found in main/ directory.")
         return
-
+ 
     triggered = st.session_state.get("show_calculator", False)
-
+ 
     if triggered:
         st.divider()
         st.markdown("""
         <div class="vault-calc-tip">
-          <strong>Calculator tip</strong><br>
-          Based on your question, use the calculator below to estimate
-          your <strong>payout or maturity value</strong>.
+          <strong>💡 Calculator tip</strong><br>
+          Based on your message, the calculator below has been pre-filled.
+          Adjust any values and click <strong>Calculate</strong>.
         </div>
         """, unsafe_allow_html=True)
+ 
+    render_calculator_sidebar(auto_expand=triggered)
+ 
+    if triggered:
         st.session_state.show_calculator = False
-
-    render_calculator_sidebar()
-
 
 def render_rag_debug(rag_system):
     """Render RAG system debug section."""
