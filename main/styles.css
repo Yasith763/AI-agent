@@ -148,7 +148,8 @@ html, body,
 }
 
 /* Streamlit chrome */
-#MainMenu, footer, header { visibility: hidden; }
+#MainMenu, footer { visibility: hidden; }
+header { visibility: visible !important; }
 
 [data-testid="stMain"] > div:first-child {
   padding-top: 0.5rem !important;

@@ -61,8 +61,9 @@ html, body, .stApp {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hide Streamlit chrome */
-#MainMenu, footer, header { visibility: hidden; }
+/* Hide Streamlit chrome while keeping the sidebar toggle reachable */
+#MainMenu, footer { visibility: hidden; }
+header { visibility: visible !important; }
 .block-container { padding-top: 1rem !important; max-width: 900px !important; }
 
 /* ── Keyframes ────────────────────────────────── */
@@ -729,11 +730,35 @@ def render_agent_status():
 # ────────────────────────────────────────────────
 def render_message(role: str, message: str, timestamp: str):
     """Render a chat message — Vault bubble layout."""
+    
+    # Apply basic markdown formatting for raw HTML injection
+    formatted = message
+    if isinstance(formatted, str):
+        # Force newlines before inline list items or bold/italic titles
+        formatted = _re.sub(r'(?<!\n)\s+(?=[\*\-]\s*\*?[A-Z])', r'<br><br>', formatted)
+        formatted = _re.sub(r'(?<!\n)\s+(?=\*\*[A-Z])', r'<br><br>', formatted)
+        formatted = _re.sub(r'(?<!\n)\s+(?=\*[A-Z].*?:)', r'<br><br>', formatted)
+
+        # Bold
+        formatted = _re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', formatted)
+        
+        # Convert newlines to line breaks
+        formatted = formatted.replace('\n', '<br>')
+        
+        # Convert list markers to bullets
+        formatted = _re.sub(r'(?m)^[\*\-]\s+', '• ', formatted)
+        formatted = formatted.replace('<br>* ', '<br>• ')
+        formatted = formatted.replace('<br>- ', '<br>• ')
+        formatted = formatted.replace('<br><br>* ', '<br><br>• ')
+        formatted = formatted.replace('<br><br>- ', '<br><br>• ')
+        
+        # Italics
+        formatted = _re.sub(r'(?<![\*\w])\*(?!\s)(.*?)(?<!\s)\*(?![\*\w])', r'<em>\1</em>', formatted)
 
     if role == "system":
         st.markdown(f"""
         <div class="vault-msg system" style="margin:0.25rem auto;">
-          <div class="vault-bubble system-bubble">{message}</div>
+          <div class="vault-bubble system-bubble">{formatted}</div>
           <div class="vault-ts" style="justify-content:center;margin-top:0.2rem;">{timestamp}</div>
         </div>
         """, unsafe_allow_html=True)
@@ -746,7 +771,7 @@ def render_message(role: str, message: str, timestamp: str):
             <div class="vault-mini-av agent-av">
               {_icon("bot", 16, "#D4AF6A")}
             </div>
-            <div class="vault-bubble agent-bubble">{message}</div>
+            <div class="vault-bubble agent-bubble">{formatted}</div>
           </div>
           <div class="vault-ts">
             <span class="vault-dot">&#9679;</span>
@@ -763,7 +788,7 @@ def render_message(role: str, message: str, timestamp: str):
             <div class="vault-mini-av user-av">
               {_icon("user", 16, "#CBD5E1")}
             </div>
-            <div class="vault-bubble user-bubble">{message}</div>
+            <div class="vault-bubble user-bubble">{formatted}</div>
           </div>
           <div class="vault-ts">
             {timestamp}
