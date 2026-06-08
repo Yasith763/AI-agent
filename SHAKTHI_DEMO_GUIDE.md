@@ -220,27 +220,33 @@ Observe the priority field in the JSON ticket output for these prompts:
 
 ---
 
-## 9. Insurance Calculator
+## 9. Inline Insurance Calculator
 
 ### What it does
-When a user asks about returns, payouts, or calculates premiums, a **live interactive calculator widget** automatically slides open in the sidebar, allowing quick premium and maturity estimations.
+When a user asks about returns, payouts, or calculates premiums, Shakthi performs **live interactive premium and maturity calculations directly in the chat**. She will automatically prompt the user for any missing parameters (like Age, Policy Term, or Sum Assured) and then output a beautiful summary card with the final calculated estimate. 
+*(The sidebar widget also slides open as an alternative tool).*
 
 ### How to Demo
 1. Ask in chat:
    ```text
-   How much will I get when my endowment plan matures?
+   How much would a Rs. 500,000 policy cost?
    ```
-2. **Expected Behavior**: The sidebar's **"🧮 Insurance Calculator"** panel automatically expands.
-3. In the sidebar calculator, input:
-   * **Sum Assured**: `1,000,000` (Rs. 1 Million)
-   * **Annual Premium**: `48,000`
-   * **Policy Term (Years)**: `20`
-   * **Estimated Annual Bonus Rate**: `4.5` (%)
-4. Click **Calculate**.
-5. **Expected Output**: A breakdown showing:
-   * Total Premiums Paid: `Rs. 960,000`
-   * Accumulated Bonuses: `Rs. 900,000`
-   * Estimated Maturity Payout: `Rs. 1,900,000`
+2. **Expected Behavior**: Shakthi detects the calculator intent but notices missing information. She responds:
+   > "I'd be happy to calculate your premium! To give you an accurate estimate, could you please tell me your age and the policy term in years?"
+3. Reply with your age:
+   ```text
+   my age is 30, I want an endowment plan
+   ```
+4. Shakthi tracks the parameters and asks for the remaining missing detail:
+   > "Thanks! Just one more thing — could you share the policy term in years?"
+5. Reply with just the number:
+   ```text
+   20
+   ```
+6. **Expected Output**: Shakthi parses the context and outputs a rich HTML calculation card in the chat showing:
+   * Policy Details Used (30 yrs, Rs. 500k, 20 yrs)
+   * Premium Estimate (Monthly & Annual)
+   * Accumulated Bonuses & Estimated Maturity Payout
 
 ---
 

@@ -1245,6 +1245,12 @@ _CALC_KEYWORD_TRIGGERS = [
     "calculate for", "calculate it for",
     "quote for", "premium for", "cost for",
     "calculate my insurance",
+    # cost/price questions
+    "how much would", "how much does", "how much is a",
+    "how much would a", "how much does a", "policy cost", "plan cost",
+    "cost of a policy", "cost of the policy", "insurance cost",
+    "how much to pay", "what would i pay", "what do i pay",
+    "what will i pay", "how much should i pay",
 ]
  
 # --- Structural detection: message looks like a plan specification ---

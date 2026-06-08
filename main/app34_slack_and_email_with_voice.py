@@ -63,10 +63,12 @@ except ImportError:
     CLAIM_FLOWS_AVAILABLE = False
 
 try:
-    from calculator import render_calculator_sidebar
+    from calculator import render_calculator_sidebar, calculate_endowment, calculate_term
     CALCULATOR_AVAILABLE = True
 except ImportError:
     CALCULATOR_AVAILABLE = False
+    def calculate_endowment(*a, **kw): return {}
+    def calculate_term(*a, **kw): return {}
 
 try:
     from chat_extractor import extract_calculator_values
@@ -1990,6 +1992,199 @@ def process_agent_response(agent_output: str, user_message: str, is_greeting: bo
     return a_msg, team_config
 
 # ────────────────────────────────────────────────
+# Inline Calculator Functions
+# ────────────────────────────────────────────────
+
+_CALC_PARAMS_KEY = "_calc_pending_params"
+
+def _get_pending_calc_params() -> dict:
+    """Return or initialize the dict that accumulates calculator params across turns."""
+    if _CALC_PARAMS_KEY not in st.session_state:
+        st.session_state[_CALC_PARAMS_KEY] = {}
+    return st.session_state[_CALC_PARAMS_KEY]
+
+
+def _merge_extracted_into_pending(extracted: dict):
+    """Merge freshly-extracted values into the pending params dict."""
+    pending = _get_pending_calc_params()
+    if "age"        in extracted: pending["age"]        = extracted["age"]
+    if "sum"        in extracted: pending["sum"]        = extracted["sum"]
+    if "term"       in extracted: pending["term"]       = extracted["term"]
+    if "plan"       in extracted: pending["plan"]       = extracted["plan"]
+    if "frequency"  in extracted: pending["frequency"]  = extracted["frequency"]
+    if "bonus_rate" in extracted: pending["bonus_rate"] = extracted["bonus_rate"]
+
+
+def detect_missing_calc_params(pending: dict) -> list:
+    """Return a list of parameter names that are still missing."""
+    missing = []
+    if "age" not in pending:  missing.append("age")
+    if "sum" not in pending:  missing.append("sum_assured")
+    if "term" not in pending: missing.append("policy_term")
+    # plan defaults to Endowment if not specified — not required
+    return missing
+
+
+import re as _bare_re
+
+def _try_parse_bare_followup(user_text: str, last_asked: list) -> dict:
+    """
+    When the user replies with a bare value (e.g. just '20', '30', '500000',
+    'endowment', 'term plan') in response to a specific missing-param question,
+    try to parse it contextually.
+
+    `last_asked` is a list like ['policy_term'], ['age'], ['sum_assured'],
+    or a combination.  Returns a dict of newly parsed values.
+    """
+    raw = user_text.strip()
+    result = {}
+
+    # ── Plan type from bare word ─────────────────────────────────
+    lower = raw.lower()
+    if any(k in lower for k in ["endowment", "savings", "maturity"]):
+        result["plan"] = "Endowment Plan"
+    elif any(k in lower for k in ["term", "protection", "pure"]):
+        result["plan"] = "Term Life Plan"
+
+    # ── Bare number interpretation ────────────────────────────────
+    num_match = _bare_re.fullmatch(r"[\d,\.]+", raw.replace(" ", ""))
+    if num_match:
+        try:
+            num = float(num_match.group().replace(",", ""))
+        except ValueError:
+            num = None
+
+        if num is not None:
+            # Priority: match against what was last asked
+            if "policy_term" in last_asked and 5 <= num <= 30:
+                term_val = int(round(num / 5) * 5)
+                result["term"] = max(5, term_val)
+            elif "age" in last_asked and 18 <= num <= 75:
+                result["age"] = int(num)
+            elif "sum_assured" in last_asked and num >= 50_000:
+                result["sum"] = int(num)
+            else:
+                # Guess by magnitude if no context
+                if 18 <= num <= 75:
+                    result["age"] = int(num)
+                elif 5 <= num <= 30:
+                    term_val = int(round(num / 5) * 5)
+                    result["term"] = max(5, term_val)
+                elif num >= 50_000:
+                    result["sum"] = int(num)
+
+    return result
+
+
+def run_inline_calculation(pending: dict) -> str:
+    """
+    Run the appropriate calculator using accumulated params and return
+    a pre-formatted HTML string ready to be shown in the chat bubble.
+    """
+    age         = pending.get("age", 30)
+    sum_assured = pending.get("sum", 500_000)
+    term        = pending.get("term", 20)
+    plan        = pending.get("plan", "Endowment Plan")
+    frequency   = pending.get("frequency", "Monthly")
+    bonus_rate  = pending.get("bonus_rate", 4.5)
+
+    if plan == "Term Life Plan":
+        result = calculate_term(age, sum_assured, term, frequency)
+    else:
+        result = calculate_endowment(age, sum_assured, term, frequency, bonus_rate)
+
+    age_note  = f" <span style='font-size:0.75em;color:#6A8AB0;'>(nearest table: {result['age_used']})</span>"  if result['age_used']  != age  else ""
+    term_note = f" <span style='font-size:0.75em;color:#6A8AB0;'>(nearest table: {result['term_used']} yrs)</span>" if result['term_used'] != term else ""
+
+    # ── Section builder helpers ───────────────────────────────────
+    def row(label, value, highlight=False):
+        val_style = "color:#C8A84B;font-weight:700;" if highlight else "color:#E8EDF8;"
+        return (
+            f"<div style='display:flex;justify-content:space-between;"
+            f"padding:0.28rem 0;border-bottom:1px solid rgba(255,255,255,0.04);'>"
+            f"<span style='font-size:0.82rem;color:#8FA3C8;'>{label}</span>"
+            f"<span style='font-size:0.88rem;{val_style}'>{value}</span>"
+            f"</div>"
+        )
+
+    def section_header(emoji, title):
+        return (
+            f"<div style='font-size:0.78rem;font-weight:700;color:#C8A84B;"
+            f"letter-spacing:0.05em;margin:0.8rem 0 0.35rem;text-transform:uppercase;'>"
+            f"{emoji}&nbsp;{title}</div>"
+        )
+
+    # ── Build HTML ────────────────────────────────────────────────
+    html_parts = []
+
+    # Intro line
+    html_parts.append(
+        f"<div style='margin-bottom:0.6rem;font-size:0.9rem;'>"
+        f"Here&rsquo;s your <strong>{plan}</strong> estimate! &#128522;"
+        f"</div>"
+    )
+
+    # Card wrapper
+    html_parts.append(
+        "<div style='background:linear-gradient(135deg,#141c34,#101e3a);"
+        "border:1px solid rgba(200,168,75,0.35);border-radius:12px;"
+        "padding:1rem 1.1rem;margin-top:0.2rem;'>"
+    )
+
+    # — Policy details
+    html_parts.append(section_header("&#128203;", "Policy Details"))
+    html_parts.append(row(f"Age{age_note}",           f"{age} yrs"))
+    html_parts.append(row("Sum Assured",               f"Rs.&nbsp;{sum_assured:,.0f}"))
+    html_parts.append(row(f"Policy Term{term_note}",   f"{result['term_used']} yrs"))
+    html_parts.append(row("Payment Frequency",         frequency))
+
+    # — Premium
+    html_parts.append(section_header("&#128176;", "Premium Estimate"))
+    html_parts.append(row(f"{frequency} Premium",                    f"Rs.&nbsp;{result['premium_per_period']:,.0f}", highlight=True))
+    html_parts.append(row("Annual Premium",                           f"Rs.&nbsp;{result['annual_premium']:,.0f}"))
+    html_parts.append(row(f"Total Paid over {result['term_used']} yrs", f"Rs.&nbsp;{result['total_premiums']:,.0f}"))
+
+    if plan == "Endowment Plan":
+        # — Maturity
+        html_parts.append(section_header("&#127919;", "Maturity Benefits"))
+        html_parts.append(row(f"Accumulated Bonus ({bonus_rate}% p.a.)", f"Rs.&nbsp;{result['accumulated_bonus']:,.0f}"))
+        html_parts.append(
+            f"<div style='display:flex;justify-content:space-between;"
+            f"padding:0.45rem 0;margin-top:0.4rem;"
+            f"border-top:1px solid rgba(200,168,75,0.3);'>"
+            f"<span style='font-size:0.88rem;font-weight:700;color:#E8EDF8;'>&#127942;&nbsp;Estimated Maturity Payout</span>"
+            f"<span style='font-size:1.05rem;font-weight:800;color:#C8A84B;'>Rs.&nbsp;{result['maturity_value']:,.0f}</span>"
+            f"</div>"
+        )
+    else:
+        html_parts.append(section_header("&#8505;&#65039;", "Term Life Plan Note"))
+        html_parts.append(
+            f"<div style='font-size:0.82rem;color:#8FA3C8;padding:0.3rem 0;'>"
+            f"Pure protection plan &mdash; no maturity payout. Your nominee receives "
+            f"<strong style='color:#E8EDF8;'>Rs.&nbsp;{sum_assured:,.0f}</strong> as a death benefit."
+            f"</div>"
+        )
+
+    # Close card
+    html_parts.append(
+        "<div style='font-size:0.7rem;color:#4A5A7A;margin-top:0.75rem;line-height:1.4;'>"
+        "* Estimates based on standard actuarial rates. Actual values depend on underwriting "
+        "&amp; declared bonuses. Call <strong style='color:#6A8AB0;'>011&nbsp;2&nbsp;348&nbsp;348</strong> for a personalised quote."
+        "</div>"
+    )
+    html_parts.append("</div>")
+
+    # Closing prompt
+    html_parts.append(
+        "<div style='margin-top:0.65rem;font-size:0.85rem;'>"
+        "Would you like to adjust the frequency, plan type, or any other detail? &#128522;"
+        "</div>"
+    )
+
+    return "".join(html_parts)
+
+
+# ────────────────────────────────────────────────
 # Issue Management Functions
 # ────────────────────────────────────────────────
 def create_new_issue(description: str, team_config: dict, platform: str = 'email', priority: int = 2):
@@ -2920,10 +3115,134 @@ def main():
                 platform=st.session_state.current_platform
             )
         
-        # ── Calculator intent: auto-open widget for payout/claim amount questions ──
+        # ── Calculator intent: perform inline calculation or ask for missing params ──
+        calc_intercepted = False
         if detect_calculator_intent(user_input):
-            st.session_state.show_calculator = True
-            extract_calculator_values(user_input)
+            st.session_state.show_calculator = True  # still open sidebar widget
+
+            # Extract whatever the user just provided
+            freshly_extracted = extract_calculator_values(user_input)
+
+            # Also check if this is a follow-up that answers a missing-param question
+            # e.g. user just said "I'm 30" or "500,000" in response to our prompt
+            _pending_before = _get_pending_calc_params()
+            _merge_extracted_into_pending(freshly_extracted)
+            pending = _get_pending_calc_params()
+
+            missing = detect_missing_calc_params(pending)
+
+            if missing:
+                # Ask for the missing parameters in a friendly, natural way
+                _questions = {
+                    "age":          "your **age**",
+                    "sum_assured":  "the **sum assured** (e.g., Rs. 500,000)",
+                    "policy_term":  "the **policy term** in years (e.g., 20 years)",
+                }
+                missing_labels = [_questions[m] for m in missing]
+                if len(missing_labels) == 1:
+                    ask_str = missing_labels[0]
+                elif len(missing_labels) == 2:
+                    ask_str = f"{missing_labels[0]} and {missing_labels[1]}"
+                else:
+                    ask_str = ", ".join(missing_labels[:-1]) + f", and {missing_labels[-1]}"
+
+                _plan_note = ""
+                if "plan" not in pending:
+                    _plan_note = "\n\nAlso, are you looking at an **Endowment Plan** (savings + life cover, with maturity payout) or a **Term Life Plan** (pure protection, no maturity benefit)? I'll default to Endowment if you're unsure."
+
+                calc_reply = (
+                    f"I'd be happy to calculate your premium and maturity value! 😊\n\n"
+                    f"To give you an accurate estimate, could you please tell me {ask_str}?"
+                    f"{_plan_note}"
+                )
+                # Record what we just asked so bare-number replies can be interpreted
+                st.session_state["_calc_last_asked"] = missing
+                st.session_state.chat_history.append({
+                    "role": "agent",
+                    "message": calc_reply,
+                    "timestamp": now_str,
+                })
+                if supabase_service.use_supabase:
+                    supabase_service.save_chat_message(
+                        role="agent", message=calc_reply,
+                        platform=st.session_state.current_platform
+                    )
+                calc_intercepted = True
+
+            else:
+                # All required params present — run the calculation!
+                calc_response = run_inline_calculation(pending)
+                # Clear pending params after a successful calculation
+                st.session_state[_CALC_PARAMS_KEY] = {}
+                st.session_state.chat_history.append({
+                    "role": "agent",
+                    "message": calc_response,
+                    "timestamp": now_str,
+                })
+                if supabase_service.use_supabase:
+                    supabase_service.save_chat_message(
+                        role="agent", message=calc_response,
+                        platform=st.session_state.current_platform
+                    )
+                calc_intercepted = True
+
+        # ── Handle follow-up answers to missing-param questions ──────────────
+        # If there are pending calc params and no explicit calculator intent
+        # detected, check if the user is answering our question about age/sum/term.
+        elif _CALC_PARAMS_KEY in st.session_state and st.session_state[_CALC_PARAMS_KEY]:
+            freshly_extracted = extract_calculator_values(user_input)
+
+            # If the structured extractor found nothing, try context-aware bare parsing
+            if not freshly_extracted:
+                last_asked = st.session_state.get("_calc_last_asked", [])
+                freshly_extracted = _try_parse_bare_followup(user_input, last_asked)
+
+            if freshly_extracted:  # user provided at least one new value
+                _merge_extracted_into_pending(freshly_extracted)
+                pending = _get_pending_calc_params()
+                missing = detect_missing_calc_params(pending)
+                if not missing:
+                    calc_response = run_inline_calculation(pending)
+                    st.session_state[_CALC_PARAMS_KEY] = {}
+                    st.session_state.pop("_calc_last_asked", None)
+                    st.session_state.chat_history.append({
+                        "role": "agent",
+                        "message": calc_response,
+                        "timestamp": now_str,
+                    })
+                    if supabase_service.use_supabase:
+                        supabase_service.save_chat_message(
+                            role="agent", message=calc_response,
+                            platform=st.session_state.current_platform
+                        )
+                    calc_intercepted = True
+                else:
+                    _questions = {
+                        "age":          "your **age**",
+                        "sum_assured":  "the **sum assured** (e.g., Rs. 500,000)",
+                        "policy_term":  "the **policy term** in years (e.g., 20 years)",
+                    }
+                    missing_labels = [_questions[m] for m in missing]
+                    if len(missing_labels) == 1:
+                        ask_str = missing_labels[0]
+                    elif len(missing_labels) == 2:
+                        ask_str = f"{missing_labels[0]} and {missing_labels[1]}"
+                    else:
+                        ask_str = ", ".join(missing_labels[:-1]) + f", and {missing_labels[-1]}"
+                    calc_reply = f"Thanks! Just one more thing — could you share {ask_str}? 😊"
+                    # Update what we just asked
+                    st.session_state["_calc_last_asked"] = missing
+                    st.session_state.chat_history.append({
+                        "role": "agent",
+                        "message": calc_reply,
+                        "timestamp": now_str,
+                    })
+                    if supabase_service.use_supabase:
+                        supabase_service.save_chat_message(
+                            role="agent", message=calc_reply,
+                            platform=st.session_state.current_platform
+                        )
+                    calc_intercepted = True
 
         # ── Janashakthi: Policy ID Lookup (intercept before Gemini) ──
         policy_intercepted = False
@@ -3155,7 +3474,7 @@ def main():
 
 
         # ── Normal Gemini processing (only if not intercepted above) ──
-        if not policy_intercepted and not claim_intercepted:
+        if not policy_intercepted and not claim_intercepted and not calc_intercepted:
             # Get agent response (using instructions from local file via RAG)
             history_str = "\n".join([f"{m['role']}: {m['message']}" for m in st.session_state.chat_history[-5:]])
             agent_output = get_gemini_response(
@@ -3172,7 +3491,7 @@ def main():
             )
         
         # ── Post-processing: only for Gemini-generated responses ──
-        if not policy_intercepted and not claim_intercepted:
+        if not policy_intercepted and not claim_intercepted and not calc_intercepted:
             # Clean the agent message for display (remove corrupted emojis)
             if voice_handler:
                 a_msg = voice_handler.clean_text_for_display(a_msg)
@@ -3198,11 +3517,10 @@ def main():
                 )
 
             # Read response aloud if voice responses enabled
-
-        if st.session_state.voice_responses_enabled and voice_handler:
-            audio_result = voice_handler.speak(a_msg)
-            if audio_result and isinstance(audio_result, str):
-                st.session_state.last_audio_file = audio_result
+            if st.session_state.voice_responses_enabled and voice_handler:
+                audio_result = voice_handler.speak(a_msg)
+                if audio_result and isinstance(audio_result, str):
+                    st.session_state.last_audio_file = audio_result
         
         st.rerun()
     
