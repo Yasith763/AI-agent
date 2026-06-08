@@ -99,6 +99,7 @@ from ui_components import (
     render_calculator_widget,
     render_rag_debug,
     detect_calculator_intent,
+    render_invite_widget,
 )
 
 # ────────────────────────────────────────────────
@@ -2625,6 +2626,108 @@ def initialize_rag_system():
             st.session_state.rag_initialized = False
 
 # ────────────────────────────────────────────────
+# Invite New Members (outreach feature)
+# ────────────────────────────────────────────────
+APP_BASE_URL = (os.getenv("APP_BASE_URL") or "http://localhost:8501").rstrip("/")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def build_invite_overview():
+    """Build a friendly plain-text overview of our insurance plans from the RAG
+    knowledge base. Result is cached on session_state so a batch of invites only
+    computes it once. Falls back to the raw retrieved chunks if Gemini polish fails."""
+    cached = st.session_state.get("_invite_overview_cache")
+    if cached:
+        return cached
+
+    chunks = []
+    try:
+        if st.session_state.get("rag_initialized") and st.session_state.get("rag_system"):
+            chunks = st.session_state.rag_system.search_relevant_context(
+                "overview of all insurance plans and benefits we offer", top_k=5
+            )
+    except Exception:
+        chunks = []
+
+    raw_context = "\n".join(chunks).strip()
+
+    # Default fallback if the knowledge base returned nothing.
+    overview = (
+        "At Janashakthi we offer a range of insurance plans to suit every need:\n"
+        "  • Endowment Plans — protection plus guaranteed savings\n"
+        "  • Term Insurance — affordable pure life protection\n"
+        "  • Unit-Linked Plans (ULIP) — market-linked growth\n"
+        "  • Children's Plans — secure your child's education & future\n"
+        "  • Savings Plans — disciplined savings with attractive returns"
+    )
+    if raw_context:
+        overview = raw_context
+
+    # Optional Gemini polish into a warm, short marketing summary.
+    try:
+        prompt = (
+            "Write a warm, friendly invitation summary (under 120 words, plain text, "
+            "no markdown headings) for a prospective customer describing the insurance "
+            "plans below. Use simple bullet points where helpful.\n\n"
+            f"PLAN INFORMATION:\n{overview}"
+        )
+        polished = get_gemini_response(
+            user_message=prompt, is_start=False, history="", is_greeting=False
+        )
+        if polished and polished.strip():
+            overview = polished.strip()
+    except Exception:
+        pass  # keep the unpolished overview
+
+    st.session_state._invite_overview_cache = overview
+    return overview
+
+
+def send_invites(raw_emails):
+    """Parse, validate and email an invitation to each prospect.
+    Returns {"sent": [...], "failed": [...], "invalid": [...]}."""
+    import urllib.parse
+
+    # Split on commas, semicolons, whitespace and newlines.
+    candidates = [tok.strip() for tok in re.split(r"[\s,;]+", raw_emails or "") if tok.strip()]
+
+    seen = set()
+    valid, invalid = [], []
+    for addr in candidates:
+        low = addr.lower()
+        if low in seen:
+            continue
+        seen.add(low)
+        (valid if _EMAIL_RE.match(addr) else invalid).append(addr)
+
+    result = {"sent": [], "failed": [], "invalid": invalid}
+    if not valid:
+        return result
+
+    overview = build_invite_overview()
+    subject = "You're invited to explore Janashakthi insurance plans"
+
+    for addr in valid:
+        accept_url = f"{APP_BASE_URL}/?invite=accept&email={urllib.parse.quote(addr)}"
+        body = (
+            "Hello!\n\n"
+            "We'd love to introduce you to Shakthi, our Janashakthi insurance assistant.\n\n"
+            f"{overview}\n\n"
+            "If you'd like to learn more, just accept the invitation below and start "
+            "chatting with Shakthi — ask for a quote, compare plans, or check a policy:\n\n"
+            f"👉 Accept & start chatting with Shakthi:\n{accept_url}\n\n"
+            "Talk soon,\nThe Janashakthi Team"
+        )
+        try:
+            ok = email_manager.send_email(addr, subject, body)
+            (result["sent"] if ok else result["failed"]).append(addr)
+        except Exception:
+            result["failed"].append(addr)
+
+    return result
+
+
+# ────────────────────────────────────────────────
 # MAIN APPLICATION
 # ────────────────────────────────────────────────
 def main():
@@ -2764,7 +2867,18 @@ def main():
         st.session_state.last_audio_file = None
     if "processed_reply_ids" not in st.session_state:
         st.session_state.processed_reply_ids = set()
-    
+
+    # ────────────────────────────────────────────────
+    # Handle invite Accept link: http://localhost:8501/?invite=accept&email=...
+    # ────────────────────────────────────────────────
+    if st.query_params.get("invite") == "accept" and not st.session_state.get("_invite_handled"):
+        st.session_state._invite_handled = True
+        invited_email = st.query_params.get("email")
+        if invited_email and not st.session_state.user_email:
+            st.session_state.user_email = invited_email  # prefill so contact form is ready
+        st.session_state.show_invite_welcome = True
+        st.query_params.clear()  # prevent re-trigger on rerun/refresh
+
     # Platform selection tabs in sidebar
     with st.sidebar:
         # Show voice recognition status warning if not available
@@ -2777,6 +2891,7 @@ def main():
         # Render instructions management
         render_instructions_management(instructions_service)
         render_calculator_widget()
+        render_invite_widget(send_invites)
     
     # Initialize RAG system for current platform
     initialize_rag_system()
@@ -2810,9 +2925,19 @@ def main():
     # Initial greeting
     if not st.session_state.chat_history:
         now_str = datetime.now().strftime("%I:%M %p")
-        greeting = get_gemini_response(is_start=True)
-        validated_greeting = validate_ai_response(greeting, is_start=True)
-        
+
+        if st.session_state.pop("show_invite_welcome", False):
+            # Personalized welcome for someone arriving via an invitation Accept link.
+            validated_greeting = (
+                "👋 Welcome! Thanks for accepting our invitation. I'm Shakthi, your "
+                "Janashakthi insurance assistant. I can walk you through our Endowment, "
+                "Term, ULIP, Children's and Savings plans, give you a premium quote, or "
+                "check a policy — what would you like to explore first?"
+            )
+        else:
+            greeting = get_gemini_response(is_start=True)
+            validated_greeting = validate_ai_response(greeting, is_start=True)
+
         # Clean the greeting for display (remove corrupted emojis)
         if voice_handler:
             validated_greeting = voice_handler.clean_text_for_display(validated_greeting)
@@ -3286,18 +3411,16 @@ def main():
                     # Context-aware follow-up hint based on status
                     status = policy_info.get('status', '')
                     followup_hint = {
-                        'Lapsed': "💡 *This policy is lapsed. I can guide you on reinstatement options.*",
-                        'Matured': "🎉 *This policy has matured! I can connect you with our team for the payout process.*",
-                        'Active': "✅ *Your policy is active and in good standing.*",
+                        'Lapsed': "⚠️ This policy is currently lapsed — I can walk you through the reinstatement options whenever you're ready.",
+                        'Matured': "🎉 This policy has matured — I can connect you with our team to start the payout process.",
+                        'Active': "✅ Your policy is active and in good standing.",
                     }.get(status, "")
 
                     lookup_msg = (
-                        f"I found your policy details! Here's the current status for **{detected_pid}**:\n\n"
+                        f"I found your policy — here are the latest details:\n\n"
                         f"{card_html}\n\n"
                         f"{followup_hint}\n\n"
-                        f"Is there anything specific about this policy I can help you with? "
-                        f"I can answer questions about your plan, connect you with our team for claims, "
-                        f"premium queries, or any other assistance. 😊"
+                        f"Is there anything else I can help you with — claims, premium payments, or questions about your plan?"
                     )
                     # ── Store policy context for follow-up questions ──
                     st.session_state.last_policy_shown = {
@@ -3318,11 +3441,11 @@ def main():
                 else:
                     # Policy number format detected but not found
                     not_found_msg = (
-                        f"I couldn't find a policy with the number **{detected_pid}** in our system. "
-                        f"This could be due to a typo or the policy may not be in our demo database. "
-                        f"Please double-check the number on your policy document, or let me connect you with our "
-                        f"**Policy Helpdesk** team who can look it up directly. 😊\n\n"
-                        f"*(Demo policies: LF123456, LF789012, LF345678, LF901234, LF111111, LF222222)*"
+                        f"I couldn't find a policy matching {detected_pid} in our system. "
+                        f"This might be a typo, or the policy may not be in our demo database. "
+                        f"Please double-check the number on your policy document — or I can connect you "
+                        f"with our Policy Helpdesk team, who can look it up directly. 😊\n\n"
+                        f"Demo policies you can try: LF123456, LF789012, LF345678, LF901234, LF111111, LF222222."
                     )
                     st.session_state.chat_history.append({
                         "role": "agent",

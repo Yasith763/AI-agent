@@ -145,78 +145,62 @@ def get_policy_summary_for_context(policy_id: str, info: dict) -> str:
 
 def format_policy_card(policy_id: str, info: dict) -> str:
     """
-    Return an HTML card string for display in Streamlit via st.markdown.
+    Return an HTML card string (wrapped in VAULTCARD sentinels) for display in
+    chat via st.markdown.
+
+    The sentinels tell the UI renderer to emit this block verbatim instead of
+    running it through markdown formatting — without them, the per-line
+    newline→<br> conversion stretches the card into a broken, gap-filled layout.
+    Styling lives in the Vault design system (.vault-policy-card / .vpc-* rules).
     """
     status = info.get("status", "Unknown")
     status_color = {
-        "Active":  "#00c896",
-        "Lapsed":  "#ef4444",
-        "Matured": "#C8A84B",
-    }.get(status, "#8fa3c8")
+        "Active":  "#34D399",   # green
+        "Lapsed":  "#F87171",   # red
+        "Matured": "#D4AF6A",   # gold
+    }.get(status, "#94A3B8")
 
-    status_emoji = {
-        "Active":  "✅",
-        "Lapsed":  "⚠️",
-        "Matured": "🏁",
-    }.get(status, "ℹ️")
+    shield_svg = (
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+        'stroke-linejoin="round"><path d="M12 2l7 4v5c0 5-7 9-7 9S5 16 5 11V6l7-4z"/>'
+        '<path d="M9 12l2 2 4-4"/></svg>'
+    )
 
-    return f"""
-<div style="
-  background: linear-gradient(135deg, #141c34, #101e3a);
-  border: 1px solid rgba(200,168,75,0.35);
-  border-radius: 14px;
-  padding: 1.2rem 1.4rem;
-  margin: 0.6rem 0;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-  font-family: Inter, sans-serif;
-">
-  <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.8rem;">
-    <span style="font-size:1.4rem;">🏦</span>
-    <div>
-      <div style="font-size:0.9rem; font-weight:700; color:#e8edf8;">
-        {info.get('holder_name', 'N/A')}
-      </div>
-      <div style="font-size:0.75rem; color:rgba(200,168,75,0.8);">
-        Policy No: <strong>{policy_id}</strong>
-      </div>
-    </div>
-    <span style="
-      margin-left:auto;
-      background:{status_color}22;
-      color:{status_color};
-      border:1px solid {status_color}55;
-      border-radius:20px;
-      padding:0.15rem 0.7rem;
-      font-size:0.72rem;
-      font-weight:600;
-    ">{status_emoji} {status}</span>
-  </div>
-  <hr style="border-color:rgba(255,255,255,0.07); margin:0.5rem 0;">
-  <table style="width:100%; font-size:0.82rem; color:#8fa3c8; border-collapse:collapse;">
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Plan</td>
-      <td style="padding:0.3rem 0;">{info.get('plan_name', 'N/A')}</td>
-    </tr>
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Sum Assured</td>
-      <td style="padding:0.3rem 0;">{info.get('sum_assured', 'N/A')}</td>
-    </tr>
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Premium</td>
-      <td style="padding:0.3rem 0;">{info.get('premium_amount', 'N/A')}</td>
-    </tr>
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Next Due Date</td>
-      <td style="padding:0.3rem 0;">{info.get('next_due_date', 'N/A')}</td>
-    </tr>
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Maturity Date</td>
-      <td style="padding:0.3rem 0;">{info.get('maturity_date', 'N/A')}</td>
-    </tr>
-    <tr>
-      <td style="padding:0.3rem 0; color:#c8d4ee; font-weight:500;">Nominee</td>
-      <td style="padding:0.3rem 0;">{info.get('nominee', 'N/A')}</td>
-    </tr>
-  </table>
-</div>
-"""
+    def cell(label: str, value, span: bool = False) -> str:
+        cls = "vpc-cell vpc-span" if span else "vpc-cell"
+        return (
+            f'<div class="{cls}">'
+            f'<span class="vpc-k">{label}</span>'
+            f'<span class="vpc-v">{value if value not in (None, "") else "N/A"}</span>'
+            f'</div>'
+        )
+
+    grid = (
+        cell("Plan", info.get("plan_name", "N/A"), span=True)
+        + cell("Sum Assured", info.get("sum_assured", "N/A"))
+        + cell("Premium", info.get("premium_amount", "N/A"))
+        + cell("Next Due", info.get("next_due_date", "N/A"))
+        + cell("Maturity", info.get("maturity_date", "N/A"))
+        + cell("Nominee", info.get("nominee", "N/A"), span=True)
+    )
+
+    return (
+        "<!--VAULTCARD-->"
+        '<div class="vault-policy-card">'
+        '<div class="vpc-head">'
+        '<div class="vpc-id">'
+        f'<span class="vpc-icon">{shield_svg}</span>'
+        '<div>'
+        f'<div class="vpc-name">{info.get("holder_name", "N/A")}</div>'
+        f'<div class="vpc-no">Policy {policy_id}</div>'
+        '</div>'
+        '</div>'
+        f'<span class="vpc-status" style="color:{status_color};'
+        f'background:{status_color}1a;border:1px solid {status_color}40;">'
+        f'<span class="vpc-dot"></span>{status}</span>'
+        '</div>'
+        f'<div class="vpc-grid">{grid}</div>'
+        '</div>'
+        "<!--/VAULTCARD-->"
+    )

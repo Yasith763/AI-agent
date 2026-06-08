@@ -320,6 +320,82 @@ header { visibility: visible !important; }
 .vault-typing span:nth-child(2) { animation: typingDot 1.2s 0.2s ease-in-out infinite; }
 .vault-typing span:nth-child(3) { animation: typingDot 1.2s 0.4s ease-in-out infinite; }
 
+/* ── Policy Status Card (rich agent attachment) ── */
+.vault-policy-card {
+  background: linear-gradient(150deg, #0F1A30 0%, #131D38 100%);
+  border: 1px solid rgba(212,175,106,0.28);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.05rem;
+  margin: 0.55rem 0 0.35rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 4px 18px rgba(0,0,0,0.28);
+  animation: fadeIn 0.35s ease both;
+}
+.vpc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.85rem;
+}
+.vpc-icon {
+  width: 38px; height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,175,106,0.3);
+  color: var(--gold);
+}
+.vpc-id { display: flex; align-items: center; gap: 0.7rem; min-width: 0; flex: 1; }
+.vpc-name {
+  font-size: 0.92rem; font-weight: 700; color: var(--text-primary);
+  line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vpc-no {
+  font-size: 0.7rem; color: var(--gold);
+  letter-spacing: 0.03em; margin-top: 0.12rem;
+}
+.vpc-status {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 0.38rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vpc-status .vpc-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+.vpc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.6rem;
+}
+.vpc-cell {
+  display: flex; flex-direction: column; gap: 0.18rem;
+  padding: 0.5rem 0.65rem;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--radius-sm);
+}
+.vpc-cell.vpc-span { grid-column: 1 / -1; }
+.vpc-k {
+  font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.vpc-v {
+  font-size: 0.83rem; font-weight: 500;
+  color: var(--text-primary); line-height: 1.35;
+  word-break: break-word;
+}
+@media (max-width: 640px) {
+  .vpc-grid { grid-template-columns: 1fr; }
+}
+
 /* ── Sidebar ──────────────────────────────────── */
 section[data-testid="stSidebar"] {
   background: var(--bg-card) !important;
@@ -728,32 +804,70 @@ def render_agent_status():
 # ────────────────────────────────────────────────
 # Message Rendering
 # ────────────────────────────────────────────────
+# Raw HTML blocks (e.g. the policy status card) are wrapped in these sentinels
+# so they bypass the markdown→HTML mangling below — otherwise the per-line
+# "\n → <br>" conversion stretches their layout apart.
+_HTML_BLOCK_RE = _re.compile(r'<!--VAULTCARD-->(.*?)<!--/VAULTCARD-->', _re.S)
+
+
+def _format_inline(text: str) -> str:
+    """Apply lightweight markdown→HTML formatting to a plain-text segment."""
+    formatted = text
+    # Force newlines before inline list items or bold/italic titles
+    formatted = _re.sub(r'(?<!\n)\s+(?=[\*\-]\s*\*?[A-Z])', r'<br><br>', formatted)
+    formatted = _re.sub(r'(?<!\n)\s+(?=\*\*[A-Z])', r'<br><br>', formatted)
+    formatted = _re.sub(r'(?<!\n)\s+(?=\*[A-Z].*?:)', r'<br><br>', formatted)
+
+    # Bold
+    formatted = _re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', formatted)
+
+    # Convert newlines to line breaks
+    formatted = formatted.replace('\n', '<br>')
+
+    # Convert list markers to bullets
+    formatted = _re.sub(r'(?m)^[\*\-]\s+', '• ', formatted)
+    formatted = formatted.replace('<br>* ', '<br>• ')
+    formatted = formatted.replace('<br>- ', '<br>• ')
+    formatted = formatted.replace('<br><br>* ', '<br><br>• ')
+    formatted = formatted.replace('<br><br>- ', '<br><br>• ')
+
+    # Italics
+    formatted = _re.sub(r'(?<![\*\w])\*(?!\s)(.*?)(?<!\s)\*(?![\*\w])', r'<em>\1</em>', formatted)
+    return formatted
+
+
+def _format_message(message) -> str:
+    """Format a message for display, preserving raw HTML card blocks.
+
+    Text segments get the markdown→HTML treatment; anything wrapped in the
+    VAULTCARD sentinel is emitted verbatim so its layout is not mangled by the
+    newline-to-<br> conversion.
+    """
+    if not isinstance(message, str):
+        return message
+
+    if '<!--VAULTCARD-->' not in message:
+        return _format_inline(message)
+
+    out = []
+    last = 0
+    for m in _HTML_BLOCK_RE.finditer(message):
+        before = message[last:m.start()].strip()
+        if before:
+            out.append(_format_inline(before))
+        out.append(m.group(1).strip())  # raw HTML card — emitted as-is
+        last = m.end()
+    after = message[last:].strip()
+    if after:
+        out.append(_format_inline(after))
+    return ''.join(out)
+
+
 def render_message(role: str, message: str, timestamp: str):
     """Render a chat message — Vault bubble layout."""
-    
-    # Apply basic markdown formatting for raw HTML injection
-    formatted = message
-    if isinstance(formatted, str):
-        # Force newlines before inline list items or bold/italic titles
-        formatted = _re.sub(r'(?<!\n)\s+(?=[\*\-]\s*\*?[A-Z])', r'<br><br>', formatted)
-        formatted = _re.sub(r'(?<!\n)\s+(?=\*\*[A-Z])', r'<br><br>', formatted)
-        formatted = _re.sub(r'(?<!\n)\s+(?=\*[A-Z].*?:)', r'<br><br>', formatted)
 
-        # Bold
-        formatted = _re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', formatted)
-        
-        # Convert newlines to line breaks
-        formatted = formatted.replace('\n', '<br>')
-        
-        # Convert list markers to bullets
-        formatted = _re.sub(r'(?m)^[\*\-]\s+', '• ', formatted)
-        formatted = formatted.replace('<br>* ', '<br>• ')
-        formatted = formatted.replace('<br>- ', '<br>• ')
-        formatted = formatted.replace('<br><br>* ', '<br><br>• ')
-        formatted = formatted.replace('<br><br>- ', '<br><br>• ')
-        
-        # Italics
-        formatted = _re.sub(r'(?<![\*\w])\*(?!\s)(.*?)(?<!\s)\*(?![\*\w])', r'<em>\1</em>', formatted)
+    # Format text, keeping any raw HTML card blocks intact.
+    formatted = _format_message(message)
 
     if role == "system":
         st.markdown(f"""
@@ -1109,6 +1223,41 @@ def render_testing_tools(email_manager, slack_manager):
                 st.warning("Set your Slack ID first.")
 
 
+def render_invite_widget(send_invites_callback):
+    """Render the 'Invite New Members' outreach section.
+
+    Lets a staff user paste a set of prospect email addresses and email each of
+    them an invitation describing our insurance plans with an Accept link.
+    """
+    st.divider()
+    _section("Invite New Members", "email")
+    st.markdown(
+        '<p style="font-size:0.71rem;color:#6A8AB0;margin:0 0 0.5rem;">'
+        'Paste prospect emails (comma or newline separated)</p>',
+        unsafe_allow_html=True,
+    )
+    emails = st.text_area(
+        "Emails",
+        key="invite_emails",
+        placeholder="alice@example.com, bob@example.com",
+        label_visibility="collapsed",
+    )
+    if st.button("Send Invites", use_container_width=True, type="primary"):
+        if emails and emails.strip():
+            with st.spinner("Sending invitations..."):
+                result = send_invites_callback(emails)
+            if result["sent"]:
+                st.success(f"Sent {len(result['sent'])} invite(s).")
+            if result["invalid"]:
+                st.warning(f"Skipped invalid: {', '.join(result['invalid'])}")
+            if result["failed"]:
+                st.error(f"Failed: {', '.join(result['failed'])}")
+            if not result["sent"] and not result["failed"] and not result["invalid"]:
+                st.warning("No valid email addresses found.")
+        else:
+            st.warning("Enter at least one email address.")
+
+
 def render_voice_features():
     """Render voice features section."""
     from voice_handler import SPEECH_RECOGNITION_AVAILABLE, TTS_ENGINE
@@ -1245,12 +1394,12 @@ _CALC_KEYWORD_TRIGGERS = [
     "calculate for", "calculate it for",
     "quote for", "premium for", "cost for",
     "calculate my insurance",
-    # cost/price questions
-    "how much would", "how much does", "how much is a",
-    "how much would a", "how much does a", "policy cost", "plan cost",
-    "cost of a policy", "cost of the policy", "insurance cost",
-    "how much to pay", "what would i pay", "what do i pay",
-    "what will i pay", "how much should i pay",
+    # cost/price questions
+    "how much would", "how much does", "how much is a",
+    "how much would a", "how much does a", "policy cost", "plan cost",
+    "cost of a policy", "cost of the policy", "insurance cost",
+    "how much to pay", "what would i pay", "what do i pay",
+    "what will i pay", "how much should i pay",
 ]
  
 # --- Structural detection: message looks like a plan specification ---
